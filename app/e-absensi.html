@@ -66,11 +66,87 @@
             opacity: 1;
             pointer-events: auto;
         }
+
+        /* CSS Khusus Mode Cetak / Print PDF */
+        #printArea {
+            display: none;
+        }
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 15mm;
+            }
+            body {
+                background-color: white !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            #mainAppWrapper, #notification {
+                display: none !important;
+            }
+            #printArea {
+                display: block !important;
+                width: 100%;
+                color: #000;
+                font-family: 'Inter', sans-serif;
+            }
+            #printArea table {
+                width: 100%;
+                border-collapse: collapse;
+                margin-top: 12px;
+                font-size: 11px;
+            }
+            #printArea th, #printArea td {
+                border: 1px solid #000;
+                padding: 6px 8px;
+            }
+            #printArea th {
+                background-color: #f3f4f6 !important;
+                font-weight: 700;
+                text-align: center;
+            }
+        }
     </style>
 </head>
 
 <body>
-    <div class="flex items-center justify-center min-h-screen p-4 sm:p-6">
+    <!-- Area Khusus Cetak PDF (Hanya muncul saat print/save as PDF) -->
+    <div id="printArea">
+        <div style="text-align: center; margin-bottom: 18px;">
+            <h2 style="font-size: 16px; font-weight: 700; margin: 0; letter-spacing: 0.5px;">REKAP ABSENSI BULANAN</h2>
+            <p style="font-size: 12px; margin: 2px 0 0 0; color: #374151;">MTs Ma'arif 1 Jombang</p>
+        </div>
+        <table style="border: none !important; margin-bottom: 12px; width: auto;">
+            <tr style="border: none !important;">
+                <td style="border: none !important; padding: 2px 8px 2px 0; font-weight: 600; font-size: 12px;">Nama</td>
+                <td style="border: none !important; padding: 2px 4px; font-size: 12px;">:</td>
+                <td id="printNama" style="border: none !important; padding: 2px 0; font-size: 12px; font-weight: 600;">-</td>
+            </tr>
+            <tr style="border: none !important;">
+                <td style="border: none !important; padding: 2px 8px 2px 0; font-weight: 600; font-size: 12px;">Bulan</td>
+                <td style="border: none !important; padding: 2px 4px; font-size: 12px;">:</td>
+                <td id="printBulan" style="border: none !important; padding: 2px 0; font-size: 12px;">-</td>
+            </tr>
+        </table>
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 11%;">Hari</th>
+                    <th style="width: 17%;">Tanggal</th>
+                    <th style="width: 11%;">Batas Masuk</th>
+                    <th style="width: 11%;">Masuk</th>
+                    <th style="width: 11%;">Batas Pulang</th>
+                    <th style="width: 11%;">Pulang</th>
+                    <th style="width: 28%;">Keterangan</th>
+                </tr>
+            </thead>
+            <tbody id="printTableBody"></tbody>
+        </table>
+    </div>
+
+    <div id="mainAppWrapper" class="flex items-center justify-center min-h-screen p-4 sm:p-6">
 
         <!-- Halaman Login -->
         <div id="loginPage" class="border-y-4 border-teal-600 w-full max-w-sm p-8 space-y-3 card">
@@ -196,7 +272,7 @@
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 
                 <!-- KOLOM KIRI: Absensi Utama & Hari Ini -->
-                <div class="lg:col-span-5 flex flex-col justify-between border-r-0 lg:border-r border-gray-200 lg:pr-6">
+                <div class="lg:col-span-5 flex flex-col justify-between">
                     <div>
                         
                         <!-- Informasi Waktu Real-Time Hari Ini -->
@@ -220,11 +296,15 @@
                             </div>
                             <p id="historyDate" class="text-center text-sm text-gray-500 mb-3"></p>
                             <div class="overflow-x-auto rounded-lg border border-gray-200 shadow-sm bg-white">
-                                <table class="min-w-full">
+                                <table class="min-w-full table-fixed">
                                     <thead class="bg-gray-50">
                                         <tr>
-                                            <th class="py-2.5 px-4 text-center text-xs font-semibold text-gray-600 tracking-wider border-b border-r border-gray-200">Jam Masuk</th>
-                                            <th class="py-2.5 px-4 text-center text-xs font-semibold text-gray-600 tracking-wider border-b border-gray-200">Jam Pulang</th>
+                                            <th class="w-1/2 py-2.5 px-2 sm:px-3 text-center text-xs font-semibold text-gray-600 tracking-wider border-b border-r border-gray-200 whitespace-nowrap">
+                                                <span>Jam Masuk:</span> <span id="infoJamMasuk" class="text-gray-500 font-medium">07.00</span>
+                                            </th>
+                                            <th class="w-1/2 py-2.5 px-2 sm:px-3 text-center text-xs font-semibold text-gray-600 tracking-wider border-b border-gray-200 whitespace-nowrap">
+                                                <span>Jam Pulang:</span> <span id="infoJamPulang" class="text-gray-500 font-medium">13.00</span>
+                                            </th>
                                         </tr>
                                     </thead>
                                     <tbody id="historyTableBody"></tbody>
@@ -247,6 +327,14 @@
                                 <span>Pulang</span>
                             </button>
                         </div>
+
+                        <!-- Info Waktu Mundur (Selalu Tampil) -->
+                        <div id="countdownContainer" class="mt-4 pt-3 border-t border-gray-100 flex items-center justify-start gap-2 text-xs text-amber-700 bg-amber-50/80 py-2 px-3 rounded-lg border border-amber-200">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-amber-600 flex-shrink-0 animate-pulse" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <span id="countdownText">Memuat waktu...</span>
+                        </div>
                         </div>
 						
                     </div>
@@ -255,28 +343,39 @@
                 <!-- KOLOM KANAN: Riwayat Absensi Bulanan -->
                 <div class="lg:col-span-7 flex flex-col justify-between">
                     <div>
-                        <div class="flex items-center justify-between mb-3 px-1">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3 px-1">
                             <h3 class="text-sm font-semibold text-gray-800 flex items-center">
                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1.5 text-teal-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                                 </svg>
-                                Riwayat Absensi Bulan Ini
+                                Riwayat Absensi Bulanan
                             </h3>
-                            <span class="text-xs text-gray-400">Otomatis Update</span>
+                            <div class="flex items-center gap-2 ml-auto">
+                                <select id="monthFilterSelect" aria-label="Pilih Bulan Riwayat" class="text-xs font-medium text-gray-700 bg-white border border-gray-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-teal-600 focus:border-teal-600 cursor-pointer shadow-sm">
+                                    <option value="">Bulan Ini</option>
+                                </select>
+                                <button id="printPdfButton" type="button" title="Download / Cetak PDF Riwayat Bulanan" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-white bg-teal-600 hover:bg-teal-700 transition-colors shadow-sm cursor-pointer">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                                    </svg>
+                                    <span>Cetak PDF</span>
+                                </button>
+                            </div>
                         </div>
 
                         <div id="loadingMonthlyHistory" class="flex justify-center items-center py-12 hidden">
                             <div class="loader"></div>
                         </div>
 
-                        <div id="monthlyHistoryContainer" class="max-h-[340px] overflow-y-auto rounded-lg border border-gray-200 card">
+                        <div id="monthlyHistoryContainer" class="max-h-[407px] overflow-y-auto rounded-lg border border-gray-200 card">
                             <table class="min-w-full bg-white text-xs sm:text-sm">
                                 <thead class="bg-gray-50 sticky top-0 shadow-sm z-10">
                                     <tr>
-                                        <th class="py-2.5 px-3 text-center font-bold text-gray-700 tracking-wider border-b border-r border-gray-200">Hari</th>
-                                        <th class="py-2.5 px-3 text-center font-bold text-gray-700 tracking-wider border-b border-r border-gray-200">Tanggal</th>
-                                        <th class="py-2.5 px-3 text-center font-bold text-gray-700 tracking-wider border-b border-r border-gray-200">Masuk</th>
-                                        <th class="py-2.5 px-3 text-center font-bold text-gray-700 tracking-wider border-b border-gray-200">Pulang</th>
+                                        <th class="py-2.5 px-2 text-center font-bold text-gray-700 tracking-wider border-b border-r border-gray-200 whitespace-nowrap">Hari</th>
+                                        <th class="py-2.5 px-2 text-center font-bold text-gray-700 tracking-wider border-b border-r border-gray-200 whitespace-nowrap">Tanggal</th>
+                                        <th class="py-2.5 px-2 text-center font-bold text-gray-700 tracking-wider border-b border-r border-gray-200 whitespace-nowrap">Masuk</th>
+                                        <th class="py-2.5 px-2 text-center font-bold text-gray-700 tracking-wider border-b border-r border-gray-200 whitespace-nowrap">Pulang</th>
+                                        <th class="py-2.5 px-2 text-center font-bold text-gray-700 tracking-wider border-b border-gray-200 whitespace-nowrap">Keterangan</th>
                                     </tr>
                                 </thead>
                                 <tbody id="monthlyHistoryTableBody"></tbody>
@@ -300,12 +399,22 @@
 <script>
     const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxIhSNgEbe_hmmu2sq2EcLbKCWicqEaEWlIyfuiIxK1s_JQBV_lrSGyPAuPgyGL_LQ5/exec'; 
     const GOOGLE_SHEET_TEACHERS_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTpF1RPHJAMaYj9u56dqTf1UtF8gp57yuuSxI993tnalTMEav-3HWjLC2VWS3eAe1aozkUKxwmzq69n/pub?gid=1270339686&single=true&output=csv';
+    const GOOGLE_SHEET_ATTENDANCE_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTpF1RPHJAMaYj9u56dqTf1UtF8gp57yuuSxI993tnalTMEav-3HWjLC2VWS3eAe1aozkUKxwmzq69n/pub?gid=1799984883&single=true&output=csv';
     const PHOTO_BASE_URL = 'https://maarif1jombang.github.io/file/foto_guru/'; 
   
     const teachers = {}; 
+    // Default jadwal jika gagal memuat atau belum termuat
+    let scheduleLimits = {
+        jamMasuk: '07.00',
+        jamPulangNormal: '13.00',
+        jamPulangJumat: '10.30'
+    };
+
     let currentUser = null;
     let notificationTimer = null;
     let clockInterval = null;
+    let allMonthlyRecords = []; // Menyimpan seluruh riwayat absensi yang diambil dari server
+    let filteredMonthlyRecords = []; // Menyimpan data riwayat sesuai bulan yang terpilih di dropdown
 
     // Cache Elemen Halaman
     const loginPage = document.getElementById('loginPage');
@@ -317,6 +426,8 @@
     const logoutButton = document.getElementById('logoutButton');
     const clockInButton = document.getElementById('clockInButton');
     const clockOutButton = document.getElementById('clockOutButton');
+    const monthFilterSelect = document.getElementById('monthFilterSelect');
+    const printPdfButton = document.getElementById('printPdfButton');
     
     // Cache Elemen Tampilan Data
     const loginError = document.getElementById('loginError');
@@ -327,7 +438,7 @@
     const loadingMonthlyHistory = document.getElementById('loadingMonthlyHistory');
     const monthlyHistoryContainer = document.getElementById('monthlyHistoryContainer');
 
-    // Cache Elemen Profile (Di-cache sekali di awal agar lebih cepat)
+    // Cache Elemen Profile
     const teacherName = document.getElementById('teacherName');
     const teacherNik = document.getElementById('teacherNik');
     const profileInitials = document.getElementById('profileInitials');
@@ -336,6 +447,191 @@
     // Cache Notifikasi
     const notification = document.getElementById('notification');
     const notificationMessage = document.getElementById('notificationMessage');
+
+    const INDONESIAN_MONTHS = [
+        'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+        'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+    ];
+
+    const INDONESIAN_MONTHS_SHORT = [
+        'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+        'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'
+    ];
+
+    /**
+     * Mengekstrak informasi bulan & tahun dari berbagai format string tanggal
+     */
+    function extractMonthYear(tglStr) {
+        if (!tglStr) return null;
+        const str = String(tglStr).trim();
+
+        const monthLookup = {
+            jan: 1, januari: 1, january: 1,
+            feb: 2, februari: 2, february: 2,
+            mar: 3, maret: 3, march: 3,
+            apr: 4, april: 4,
+            mei: 5, may: 5,
+            jun: 6, juni: 6, june: 6,
+            jul: 7, juli: 7, july: 7,
+            agu: 8, ags: 8, agustus: 8, aug: 8, august: 8,
+            sep: 9, sept: 9, september: 9,
+            okt: 10, oktober: 10, oct: 10, october: 10,
+            nov: 11, november: 11,
+            des: 12, desember: 12, dec: 12, december: 12
+        };
+
+        // Format "02 Oktober 2026" atau "28 Nov 2026"
+        const textMonthMatch = str.match(/(\d{1,2})[\s\-/.]+([a-zA-Z]+)[\s\-/.]+(\d{4})/);
+        if (textMonthMatch) {
+            const mKey = textMonthMatch[2].toLowerCase();
+            const monthNum = monthLookup[mKey] || monthLookup[mKey.substring(0, 3)];
+            const yearNum = parseInt(textMonthMatch[3], 10);
+            if (monthNum && !isNaN(yearNum)) {
+                return {
+                    key: `${yearNum}-${String(monthNum).padStart(2, '0')}`,
+                    label: `${INDONESIAN_MONTHS[monthNum - 1]} ${yearNum}`,
+                    year: yearNum,
+                    month: monthNum
+                };
+            }
+        }
+
+        // Format ISO "2026-11-28"
+        const isoMatch = str.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
+        if (isoMatch) {
+            const yearNum = parseInt(isoMatch[1], 10);
+            const monthNum = parseInt(isoMatch[2], 10);
+            if (monthNum >= 1 && monthNum <= 12) {
+                return {
+                    key: `${yearNum}-${String(monthNum).padStart(2, '0')}`,
+                    label: `${INDONESIAN_MONTHS[monthNum - 1]} ${yearNum}`,
+                    year: yearNum,
+                    month: monthNum
+                };
+            }
+        }
+
+        // Format "28/11/2026" atau "28-11-2026"
+        const dmyMatch = str.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/);
+        if (dmyMatch) {
+            const monthNum = parseInt(dmyMatch[2], 10);
+            const yearNum = parseInt(dmyMatch[3], 10);
+            if (monthNum >= 1 && monthNum <= 12) {
+                return {
+                    key: `${yearNum}-${String(monthNum).padStart(2, '0')}`,
+                    label: `${INDONESIAN_MONTHS[monthNum - 1]} ${yearNum}`,
+                    year: yearNum,
+                    month: monthNum
+                };
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Memformat tanggal agar nama bulan tampil dalam 3 huruf (misal: "02 Okt 2026")
+     */
+    function formatShortMonthDate(tglStr) {
+        if (!tglStr || tglStr === '-') return '-';
+        const parsed = extractMonthYear(tglStr);
+        const dayNum = extractDayNumber(tglStr);
+        if (parsed && dayNum >= 1 && dayNum <= 31) {
+            const shortMonth = INDONESIAN_MONTHS_SHORT[parsed.month - 1] || '';
+            return `${String(dayNum).padStart(2, '0')} ${shortMonth} ${parsed.year}`;
+        }
+        return String(tglStr).trim();
+    }
+
+    /**
+     * Memformat tampilan waktu agar selalu menggunakan tanda titik (00.00)
+     */
+    function formatDisplayTime(timeStr) {
+        if (!timeStr || timeStr === '-') return '-';
+        const clean = String(timeStr).trim().replace(/:/g, '.');
+        const parts = clean.split('.');
+        if (parts.length >= 2) {
+            const hh = parts[0].padStart(2, '0');
+            const mm = parts[1].padStart(2, '0');
+            return `${hh}.${mm}`;
+        }
+        return clean;
+    }
+
+    /**
+     * Mengonversi string waktu menjadi total menit sejak 00:00
+     */
+    function parseTimeToMinutes(timeStr) {
+        if (!timeStr || timeStr === '-') return null;
+        const clean = String(timeStr).trim().replace(/\./g, ':');
+        const parts = clean.split(':');
+        if (parts.length < 2) return null;
+        const hours = parseInt(parts[0], 10);
+        const minutes = parseInt(parts[1], 10);
+        if (isNaN(hours) || isNaN(minutes)) return null;
+        return hours * 60 + minutes;
+    }
+
+    /**
+     * Menghitung status dan teks keterangan untuk Jam Masuk
+     */
+    function evaluateMasukStatus(actualTimeStr) {
+        if (!actualTimeStr || actualTimeStr === '-') return { text: '', isLate: false };
+        const actualMin = parseTimeToMinutes(actualTimeStr);
+        const limitMin = parseTimeToMinutes(scheduleLimits.jamMasuk);
+        if (actualMin === null || limitMin === null) return { text: '', isLate: false };
+
+        if (actualMin > limitMin) {
+            const diff = actualMin - limitMin;
+            return { text: `Terlambat ${diff} menit`, isLate: true };
+        }
+        if (actualMin < limitMin) {
+            const diff = limitMin - actualMin;
+            return { text: `Lebih awal ${diff} menit`, isLate: false };
+        }
+        return { text: 'Tepat waktu', isLate: false };
+    }
+
+    /**
+     * Mengecek apakah nama hari atau Date merupakan hari Jumat
+     */
+    function isFriday(dayInput) {
+        if (dayInput instanceof Date) {
+            return dayInput.getDay() === 5;
+        }
+        if (typeof dayInput === 'string') {
+            return dayInput.toLowerCase().includes('jum');
+        }
+        return new Date().getDay() === 5;
+    }
+
+    /**
+     * Mengambil batas Jam Pulang sesuai hari
+     */
+    function getJamPulangLimit(dayInput) {
+        return isFriday(dayInput) ? scheduleLimits.jamPulangJumat : scheduleLimits.jamPulangNormal;
+    }
+
+    /**
+     * Menghitung status dan teks keterangan untuk Jam Pulang
+     */
+    function evaluatePulangStatus(actualTimeStr, dayInput = null) {
+        if (!actualTimeStr || actualTimeStr === '-') return { text: '', isEarly: false };
+        const actualMin = parseTimeToMinutes(actualTimeStr);
+        const limitStr = getJamPulangLimit(dayInput);
+        const limitMin = parseTimeToMinutes(limitStr);
+        if (actualMin === null || limitMin === null) return { text: '', isEarly: false };
+
+        if (actualMin < limitMin) {
+            const diff = limitMin - actualMin;
+            return { text: `Lebih cepat ${diff} menit`, isEarly: true };
+        }
+        if (actualMin > limitMin) {
+            const diff = actualMin - limitMin;
+            return { text: `Lebih lama ${diff} menit`, isEarly: false };
+        }
+        return { text: 'Tepat waktu', isEarly: false };
+    }
 
     function showPage(page) {
         loginPage.classList.toggle('hidden', page !== 'login');
@@ -346,11 +642,19 @@
         if (notificationTimer) clearTimeout(notificationTimer);
 
         notificationMessage.textContent = message;
-        notification.classList.toggle('bg-green-500', type === 'success');
-        notification.classList.toggle('bg-red-500', type !== 'success');
+        notification.classList.remove('bg-green-500', 'bg-red-500', 'bg-amber-500');
+        
+        if (type === 'success') {
+            notification.classList.add('bg-green-500');
+        } else if (type === 'warning') {
+            notification.classList.add('bg-amber-500');
+        } else {
+            notification.classList.add('bg-red-500');
+        }
+        
         notification.classList.add('show');
 
-        notificationTimer = setTimeout(() => notification.classList.remove('show'), 3000);
+        notificationTimer = setTimeout(() => notification.classList.remove('show'), 10000);
     }
 
     function getInitials(name) {
@@ -362,7 +666,6 @@
         return (words[0][0] + words[1][0]).toUpperCase();
     }
 
-    // Fungsi update profile langsung tanpa helper terpisah yang redundan
     function updateUserProfiles() {
         if (!currentUser) return;
 
@@ -394,26 +697,63 @@
         }
     }
 
-    async function loadTeachersData() {
+    /**
+     * Memuat data guru dan pengaturan batas jam absensi dari sheet
+     */
+    async function loadSheetData() {
         try {
-            const response = await fetch(GOOGLE_SHEET_TEACHERS_URL);
-            if (!response.ok) throw new Error('Gagal memuat data guru');
+            const cacheBusterUrl = `${GOOGLE_SHEET_TEACHERS_URL}&t=${new Date().getTime()}`;
+            const response = await fetch(cacheBusterUrl, { cache: 'no-store' });
+            if (!response.ok) throw new Error('Gagal memuat data dari server');
             
             const csvData = await response.text();
             csvData.split(/\r?\n/).forEach(line => {
-                const parts = line.split(',');
+                const parts = line.split(',').map(p => p.trim().replace(/^"|"$/g, ''));
                 if (parts.length >= 2) {
-                    const nik = parts[0].trim();
-                    const name = parts[1].trim();
-                    if (nik && name) teachers[nik] = name;
+                    const col1 = parts[0];
+                    const col2 = parts[1];
+                    const upperCol1 = col1.toUpperCase();
+
+                    if (upperCol1.includes('JAM MASUK') && col2) {
+                        scheduleLimits.jamMasuk = formatDisplayTime(col2);
+                    } else if (upperCol1.includes('SELAIN HARI JUM') && col2) {
+                        scheduleLimits.jamPulangNormal = formatDisplayTime(col2);
+                    } else if (upperCol1.includes('HARI JUM') && col2) {
+                        scheduleLimits.jamPulangJumat = formatDisplayTime(col2);
+                    } else if (upperCol1 === 'JAM PULANG' && col2) {
+                        scheduleLimits.jamPulangNormal = formatDisplayTime(col2);
+                    } else if (col1 && col2) {
+                        teachers[col1] = col2;
+                    }
+                }
+
+                if (parts.length >= 4) {
+                    const col3 = parts[2];
+                    const col4 = parts[3];
+                    const upperCol3 = col3.toUpperCase();
+
+                    if (upperCol3.includes('JAM MASUK') && col4) {
+                        scheduleLimits.jamMasuk = formatDisplayTime(col4);
+                    } else if (upperCol3.includes('SELAIN HARI JUM') && col4) {
+                        scheduleLimits.jamPulangNormal = formatDisplayTime(col4);
+                    } else if (upperCol3.includes('HARI JUM') && col4) {
+                        scheduleLimits.jamPulangJumat = formatDisplayTime(col4);
+                    } else if (upperCol3 === 'JAM PULANG' && col4) {
+                        scheduleLimits.jamPulangNormal = formatDisplayTime(col4);
+                    }
                 }
             });
 
             loginButton.disabled = false;
         } catch (error) {
-            console.error('Error loading teacher data:', error);
+            console.error('Error loading sheet data:', error);
             loginError.textContent = 'Gagal mengambil data server.';
             loginButton.disabled = true;
+        } finally {
+            const infoMasukEl = document.getElementById('infoJamMasuk');
+            const infoPulangEl = document.getElementById('infoJamPulang');
+            if (infoMasukEl) infoMasukEl.textContent = formatDisplayTime(scheduleLimits.jamMasuk);
+            if (infoPulangEl) infoPulangEl.textContent = formatDisplayTime(getJamPulangLimit(new Date()));
         }
     }
     
@@ -448,15 +788,59 @@
         fetchMonthlyHistory();
     }
 
+    function updateCountdown(now) {
+        const countdownContainer = document.getElementById('countdownContainer');
+        const countdownText = document.getElementById('countdownText');
+        if (!countdownContainer || !countdownText) return;
+
+        const currentSeconds = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+        const masukMin = parseTimeToMinutes(scheduleLimits.jamMasuk);
+        const pulangMin = parseTimeToMinutes(getJamPulangLimit(now));
+
+        let activeTarget = null;
+        let label = '';
+
+        if (masukMin !== null) {
+            const masukSec = masukMin * 60;
+            const diffMasuk = masukSec - currentSeconds;
+            if (diffMasuk > 0) {
+                activeTarget = diffMasuk;
+                label = 'Absensi masuk berakhir dalam';
+            }
+        }
+
+        if (activeTarget === null && pulangMin !== null) {
+            const pulangSec = pulangMin * 60;
+            const diffPulang = pulangSec - currentSeconds;
+            if (diffPulang > 0) {
+                activeTarget = diffPulang;
+                label = 'Absensi pulang dalam';
+            }
+        }
+
+        countdownContainer.classList.remove('hidden');
+
+        if (activeTarget !== null) {
+            const hrs = Math.floor(activeTarget / 3600);
+            const mins = Math.floor((activeTarget % 3600) / 60);
+            const secs = activeTarget % 60;
+            const formattedCountdown = hrs > 0
+                ? `${String(hrs).padStart(2, '0')}.${String(mins).padStart(2, '0')}.${String(secs).padStart(2, '0')}`
+                : `${String(mins).padStart(2, '0')}.${String(secs).padStart(2, '0')}`;
+            countdownText.innerHTML = `${label} <strong class="font-bold text-amber-800">${formattedCountdown}</strong>`;
+        } else {
+            countdownText.innerHTML = `Waktu pulang hari ini telah tiba`;
+        }
+    }
+
     function startLiveClock() {
         function updateClock() {
             const now = new Date();
             const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-            const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 
             const dayName = days[now.getDay()];
             const dayNum = now.getDate();
-            const monthName = months[now.getMonth()];
+            const monthName = INDONESIAN_MONTHS[now.getMonth()];
             const year = now.getFullYear();
 
             const hours = String(now.getHours()).padStart(2, '0');
@@ -471,6 +855,8 @@
             if (liveClockEl) {
                 liveClockEl.textContent = `${hours}.${minutes}`;
             }
+
+            updateCountdown(now);
         }
 
         updateClock();
@@ -493,10 +879,27 @@
             
             if (data.tanggal) {
                 historyDate.textContent = `${data.hari}, ${data.tanggal}`;
+                
+                const statusMasuk = evaluateMasukStatus(data.jamMasuk);
+                const statusPulang = evaluatePulangStatus(data.jamKeluar, data.hari || new Date());
+
+                const ketMasukHtml = statusMasuk.text 
+                    ? `<div class="mt-1 text-[10px] sm:text-[11px] font-medium whitespace-nowrap truncate ${statusMasuk.isLate ? 'text-red-600' : 'text-green-600'}">${statusMasuk.text}</div>` 
+                    : '';
+                const ketPulangHtml = statusPulang.text 
+                    ? `<div class="mt-1 text-[10px] sm:text-[11px] font-medium whitespace-nowrap truncate ${statusPulang.isEarly ? 'text-red-600' : 'text-green-600'}">${statusPulang.text}</div>` 
+                    : '';
+
                 historyTableBody.innerHTML = `
                     <tr class="hover:bg-gray-50">
-                        <td class="py-3 px-4 text-xl sm:text-2xl font-bold text-teal-700 text-center border-r border-gray-200">${data.jamMasuk || '-'}</td>
-                        <td class="py-3 px-4 text-xl sm:text-2xl font-bold text-teal-700 text-center">${data.jamKeluar || '-'}</td>
+                        <td class="w-1/2 py-3 px-1.5 sm:px-4 text-center border-r border-gray-200 align-top overflow-hidden">
+                            <div class="text-xl sm:text-2xl font-bold text-teal-700">${formatDisplayTime(data.jamMasuk)}</div>
+                            ${ketMasukHtml}
+                        </td>
+                        <td class="w-1/2 py-3 px-1.5 sm:px-4 text-center align-top overflow-hidden">
+                            <div class="text-xl sm:text-2xl font-bold text-teal-700">${formatDisplayTime(data.jamKeluar)}</div>
+                            ${ketPulangHtml}
+                        </td>
                     </tr>
                 `;
             } else {
@@ -514,36 +917,450 @@
         }
     }
 
+    /**
+     * Mengisi dropdown pilihan bulan mulai dari Januari sampai bulan berjalan
+     */
+    function populateMonthDropdown(records) {
+        const prevSelected = monthFilterSelect.value;
+        const monthMap = new Map();
+        const now = new Date();
+        const currentYear = now.getFullYear();
+        const currentMonth = now.getMonth() + 1; // 1 - 12
+
+        // Tambahkan semua bulan mulai Januari (1) sampai bulan berjalan pada tahun ini
+        for (let m = 1; m <= currentMonth; m++) {
+            const key = `${currentYear}-${String(m).padStart(2, '0')}`;
+            monthMap.set(key, {
+                key,
+                label: `${INDONESIAN_MONTHS[m - 1]} ${currentYear}`,
+                year: currentYear,
+                month: m
+            });
+        }
+
+        // Tetap sertakan bulan lain apabila ada catatan absensi di luar tahun berjalan
+        records.forEach(rec => {
+            const parsed = extractMonthYear(rec.tanggal);
+            if (parsed && !monthMap.has(parsed.key)) {
+                monthMap.set(parsed.key, parsed);
+            }
+        });
+
+        monthFilterSelect.innerHTML = '';
+
+        // Urutkan dari bulan terbaru ke terlama (bulan berjalan di paling atas hingga Januari)
+        const sortedMonths = Array.from(monthMap.values()).sort((a, b) => b.key.localeCompare(a.key));
+
+        sortedMonths.forEach(item => {
+            const option = document.createElement('option');
+            option.value = item.key;
+            option.textContent = item.label;
+            monthFilterSelect.appendChild(option);
+        });
+
+        const currentKey = `${currentYear}-${String(currentMonth).padStart(2, '0')}`;
+        if (prevSelected && monthMap.has(prevSelected)) {
+            monthFilterSelect.value = prevSelected;
+        } else if (monthMap.has(currentKey)) {
+            monthFilterSelect.value = currentKey;
+        } else {
+            monthFilterSelect.value = sortedMonths[0].key;
+        }
+    }
+
+    /**
+     * Menampilkan data tabel riwayat bulanan sesuai bulan yang dipilih pada dropdown
+     * Menampilkan seluruh hari dalam bulan tersebut (28/29/30/31 hari) secara berurutan
+     */
+    function renderFilteredMonthlyHistory() {
+        const selectedKey = monthFilterSelect.value;
+        if (!selectedKey) {
+            filteredMonthlyRecords = [];
+            monthlyHistoryTableBody.innerHTML = '<tr><td colspan="5" class="text-center py-10 text-xs text-gray-500">Tidak ada data riwayat absensi pada bulan ini.</td></tr>';
+            return;
+        }
+
+        const [yearStr, monthStr] = selectedKey.split('-');
+        const year = parseInt(yearStr, 10);
+        const month = parseInt(monthStr, 10);
+        const totalDaysInMonth = new Date(year, month, 0).getDate();
+        const dayNames = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+
+        const matchingRecords = allMonthlyRecords.filter(rec => {
+            const parsed = extractMonthYear(rec.tanggal);
+            return parsed ? parsed.key === selectedKey : false;
+        });
+
+        // Gabungkan catatan pada tanggal yang sama
+        const dayRecordMap = new Map();
+        matchingRecords.forEach(rec => {
+            const dayNum = extractDayNumber(rec.tanggal);
+            if (dayNum < 1 || dayNum > totalDaysInMonth) return;
+
+            const existing = dayRecordMap.get(dayNum);
+            const hasTime = Boolean((rec.jamMasuk && rec.jamMasuk !== '-') || (rec.jamKeluar && rec.jamKeluar !== '-'));
+
+            if (!existing) {
+                dayRecordMap.set(dayNum, { ...rec });
+            } else if (hasTime) {
+                dayRecordMap.set(dayNum, {
+                    hari: existing.hari || rec.hari,
+                    tanggal: existing.tanggal || rec.tanggal,
+                    jamMasuk: (rec.jamMasuk && rec.jamMasuk !== '-') ? rec.jamMasuk : existing.jamMasuk,
+                    jamKeluar: (rec.jamKeluar && rec.jamKeluar !== '-') ? rec.jamKeluar : existing.jamKeluar
+                });
+            }
+        });
+
+        // Susun daftar lengkap dari tanggal 1 sampai tanggal akhir bulan (28/29/30/31 hari)
+        filteredMonthlyRecords = [];
+        const shortMonthName = INDONESIAN_MONTHS_SHORT[month - 1] || '';
+
+        for (let day = 1; day <= totalDaysInMonth; day++) {
+            const dateObj = new Date(year, month - 1, day);
+            const defaultDayName = dayNames[dateObj.getDay()];
+            const defaultDateStr = `${String(day).padStart(2, '0')} ${shortMonthName} ${year}`;
+            const existing = dayRecordMap.get(day);
+
+            if (existing) {
+                filteredMonthlyRecords.push({
+                    hari: existing.hari || defaultDayName,
+                    tanggal: existing.tanggal || defaultDateStr,
+                    jamMasuk: existing.jamMasuk || '',
+                    jamKeluar: existing.jamKeluar || ''
+                });
+            } else {
+                filteredMonthlyRecords.push({
+                    hari: defaultDayName,
+                    tanggal: defaultDateStr,
+                    jamMasuk: '',
+                    jamKeluar: ''
+                });
+            }
+        }
+
+        if (filteredMonthlyRecords.length > 0) {
+            monthlyHistoryTableBody.innerHTML = filteredMonthlyRecords.map((rec, index) => {
+                const statusMasuk = evaluateMasukStatus(rec.jamMasuk);
+                const statusPulang = evaluatePulangStatus(rec.jamKeluar, rec.hari);
+
+                let ketList = [];
+                if (statusMasuk.text) {
+                    ketList.push(`<div class="whitespace-nowrap ${statusMasuk.isLate ? 'text-red-600' : 'text-green-600'}"><span class="text-gray-500 font-normal">Masuk:</span> ${statusMasuk.text}</div>`);
+                }
+                if (statusPulang.text) {
+                    ketList.push(`<div class="mt-0.5 whitespace-nowrap ${statusPulang.isEarly ? 'text-red-600' : 'text-green-600'}"><span class="text-gray-500 font-normal">Pulang:</span> ${statusPulang.text}</div>`);
+                }
+                const keteranganHtml = ketList.length > 0 ? ketList.join('') : '<span class="text-gray-400">-</span>';
+
+                return `
+                    <tr class="${index % 2 === 1 ? 'bg-gray-50' : 'bg-white'} hover:bg-teal-50 border-b border-gray-200">
+                        <td class="py-2 px-2 text-center text-gray-700 border-r border-gray-200 whitespace-nowrap">${rec.hari || '-'}</td>
+                        <td class="py-2 px-2 text-center text-gray-700 border-r border-gray-200 whitespace-nowrap">${formatShortMonthDate(rec.tanggal)}</td>
+                        <td class="py-2 px-2 text-center font-medium ${rec.jamMasuk ? 'text-teal-700' : 'text-gray-400'} border-r border-gray-200 whitespace-nowrap">${formatDisplayTime(rec.jamMasuk)}</td>
+                        <td class="py-2 px-2 text-center font-medium ${rec.jamKeluar ? 'text-teal-700' : 'text-gray-400'} border-r border-gray-200 whitespace-nowrap">${formatDisplayTime(rec.jamKeluar)}</td>
+                        <td class="py-2 px-2 text-left text-[11px] leading-tight font-medium">${keteranganHtml}</td>
+                    </tr>
+                `;
+            }).join('');
+        } else {
+            monthlyHistoryTableBody.innerHTML = '<tr><td colspan="5" class="text-center py-10 text-xs text-gray-500">Tidak ada data riwayat absensi pada bulan ini.</td></tr>';
+        }
+    }
+
+    /**
+     * Mengekstrak nomor tanggal (1-31) dari berbagai format string tanggal
+     */
+    function extractDayNumber(tglStr) {
+        if (!tglStr) return 0;
+        const str = String(tglStr).trim();
+        const isoMatch = str.match(/^\d{4}[-/.]\d{1,2}[-/.](\d{1,2})/);
+        if (isoMatch) return parseInt(isoMatch[1], 10);
+        const dayMatch = str.match(/^(\d{1,2})\b/);
+        return dayMatch ? parseInt(dayMatch[1], 10) : 0;
+    }
+
+    /**
+     * Mem-parsing baris CSV dengan aman (menangani tanda kutip dan koma)
+     */
+    function parseCsvLine(line) {
+        const result = [];
+        let current = '';
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+            const char = line[i];
+            if (char === '"') {
+                inQuotes = !inQuotes;
+            } else if (char === ',' && !inQuotes) {
+                result.push(current.trim());
+                current = '';
+            } else {
+                current += char;
+            }
+        }
+        result.push(current.trim());
+        return result;
+    }
+
+    /**
+     * Mengambil seluruh data riwayat absensi langsung dari publikasi CSV Google Sheet (gid=0)
+     * agar semua bulan (Oktober, November, dst.) terbaca lengkap tanpa terpotong filter bulan berjalan di Apps Script
+     */
+    async function fetchAllFromSheetCsv() {
+        try {
+            // Ambil langsung dari CSV publikasi sheet absensi (gid=1799984883)
+            const url = `${GOOGLE_SHEET_ATTENDANCE_CSV_URL}&t=${Date.now()}`;
+            let csvText = '';
+            try {
+                const res = await fetch(url, { cache: 'no-store' });
+                if (res.ok) {
+                    const text = await res.text();
+                    if (text && !text.trim().startsWith('<!DOCTYPE')) {
+                        csvText = text;
+                    }
+                }
+            } catch (e) {}
+
+            if (!csvText) return [];
+            const lines = csvText.split(/\r?\n/).filter(l => l.trim() !== '');
+            if (lines.length < 2) return [];
+
+            // Deteksi indeks kolom berdasarkan header baris pertama (NIK, Nama, Hari, Tanggal, Jam Masuk, Jam Pulang)
+            const headers = parseCsvLine(lines[0]).map(h => h.toLowerCase());
+            let idxNik = headers.findIndex(h => h.includes('nik'));
+            let idxNama = headers.findIndex(h => h.includes('nama'));
+            let idxHari = headers.findIndex(h => h.includes('hari'));
+            let idxTanggal = headers.findIndex(h => h.includes('tanggal') || h.includes('tgl'));
+            let idxMasuk = headers.findIndex(h => h.includes('masuk'));
+            let idxPulang = headers.findIndex(h => h.includes('pulang') || h.includes('keluar'));
+
+            // Fallback ke posisi standar kolom A=NIK(0), B=Nama(1), C=Hari(2), D=Tanggal(3), E=Masuk(4), F=Pulang(5)
+            if (idxNik === -1) idxNik = 0;
+            if (idxHari === -1) idxHari = 2;
+            if (idxTanggal === -1) idxTanggal = 3;
+            if (idxMasuk === -1) idxMasuk = 4;
+            if (idxPulang === -1) idxPulang = 5;
+
+            const userNikClean = String(currentUser.nik || '').replace(/^'+/, '').trim();
+            const userNameLower = String(currentUser.name || '').trim().toLowerCase();
+            const matchedRecords = [];
+
+            for (let i = 1; i < lines.length; i++) {
+                const cols = parseCsvLine(lines[i]);
+                if (cols.length <= Math.max(idxTanggal, idxMasuk)) continue;
+
+                const rowNik = String(cols[idxNik] || '').replace(/^'+/, '').trim();
+                const rowNama = idxNama !== -1 ? String(cols[idxNama] || '').trim().toLowerCase() : '';
+
+                const isMatch = (rowNik && rowNik === userNikClean) || 
+                                (userNameLower && rowNama && rowNama === userNameLower);
+
+                if (isMatch) {
+                    const tanggalVal = cols[idxTanggal] || '';
+                    if (tanggalVal) {
+                        matchedRecords.push({
+                            hari: cols[idxHari] || '',
+                            tanggal: tanggalVal,
+                            jamMasuk: cols[idxMasuk] || '',
+                            jamKeluar: cols[idxPulang] || ''
+                        });
+                    }
+                }
+            }
+            return matchedRecords;
+        } catch (err) {
+            console.warn('Gagal membaca CSV riwayat langsung:', err);
+            return [];
+        }
+    }
+
     async function fetchMonthlyHistory() {
         monthlyHistoryTableBody.innerHTML = '';
         monthlyHistoryContainer.classList.add('hidden');
         loadingMonthlyHistory.classList.remove('hidden');
 
-        try {
-            const response = await fetch(`${GOOGLE_SCRIPT_URL}?action=getMonthly&nik=${currentUser.nik}`);
-            if (!response.ok) throw new Error('Gagal mengambil data riwayat bulanan');
-
-            const records = await response.json();
-
-            if (records.length > 0) {
-                monthlyHistoryTableBody.innerHTML = records.map((rec, index) => `
-                    <tr class="${index % 2 === 1 ? 'bg-gray-50' : 'bg-white'} hover:bg-teal-50 border-b border-gray-200">
-                        <td class="py-2 px-2 text-center text-gray-700 border-r border-gray-200">${rec.hari}</td>
-                        <td class="py-2 px-2 text-center text-gray-700 border-r border-gray-200">${rec.tanggal}</td>
-                        <td class="py-2 px-2 text-center font-medium ${rec.jamMasuk ? 'text-teal-700' : 'text-gray-400'} border-r border-gray-200">${rec.jamMasuk || '-'}</td>
-                        <td class="py-2 px-2 text-center font-medium ${rec.jamKeluar ? 'text-teal-700' : 'text-gray-400'}">${rec.jamKeluar || '-'}</td>
-                    </tr>
-                `).join('');
-            } else {
-                monthlyHistoryTableBody.innerHTML = '<tr><td colspan="4" class="text-center py-10 text-xs text-gray-500">Tidak ada data riwayat absensi ditemukan.</td></tr>';
+        // Helper untuk mengekstrak array records dari berbagai struktur JSON Apps Script
+        const parseRecordsResponse = (data) => {
+            if (Array.isArray(data)) return data;
+            if (data && typeof data === 'object') {
+                if (Array.isArray(data.data)) return data.data;
+                if (Array.isArray(data.records)) return data.records;
+                if (Array.isArray(data.riwayat)) return data.riwayat;
+                if (Array.isArray(data.result)) return data.result;
             }
+            return [];
+        };
+
+        try {
+            // Ambil data dari CSV Sheet langsung dan dari Apps Script secara paralel
+            const [sheetRecords, scriptDefaultRes] = await Promise.all([
+                fetchAllFromSheetCsv(),
+                fetch(`${GOOGLE_SCRIPT_URL}?action=getMonthly&nik=${currentUser.nik}`)
+                    .then(r => r.ok ? r.json() : []).then(parseRecordsResponse).catch(() => [])
+            ]);
+
+            let combinedRecords = [...sheetRecords, ...scriptDefaultRes];
+
+            // Cek bulan apa saja yang sudah terkumpul
+            const detectedMonths = new Set();
+            combinedRecords.forEach(rec => {
+                if (rec && rec.tanggal) {
+                    const parsed = extractMonthYear(rec.tanggal);
+                    if (parsed) detectedMonths.add(parsed.key);
+                }
+            });
+
+            // Jika masih hanya 1 bulan yang ditemukan, kueri Google Apps Script untuk 11 bulan sebelumnya
+            // dengan semua kemungkinan parameter filter yang umum dipakai di Apps Script
+            if (detectedMonths.size <= 1) {
+                const now = new Date();
+                const pastMonthRequests = [];
+
+                for (let i = 1; i <= 11; i++) {
+                    const targetDate = new Date(now.getFullYear(), now.getMonth() - i, 1);
+                    const mZeroIndex = targetDate.getMonth(); // 0-11
+                    const mOneIndex = mZeroIndex + 1;         // 1-12
+                    const mPadded = String(mOneIndex).padStart(2, '0');
+                    const mName = INDONESIAN_MONTHS[mZeroIndex];
+                    const y = targetDate.getFullYear();
+                    const key = `${y}-${mPadded}`;
+
+                    if (!detectedMonths.has(key)) {
+                        // Format 1: month (0-based) & year
+                        pastMonthRequests.push(
+                            fetch(`${GOOGLE_SCRIPT_URL}?action=getMonthly&nik=${currentUser.nik}&month=${mZeroIndex}&year=${y}`)
+                                .then(r => r.ok ? r.json() : []).then(parseRecordsResponse).catch(() => [])
+                        );
+                        // Format 2: bulan (Nama Bulan Indonesia) & tahun
+                        pastMonthRequests.push(
+                            fetch(`${GOOGLE_SCRIPT_URL}?action=getMonthly&nik=${currentUser.nik}&bulan=${encodeURIComponent(mName)}&tahun=${y}`)
+                                .then(r => r.ok ? r.json() : []).then(parseRecordsResponse).catch(() => [])
+                        );
+                        // Format 3: bulan (angka 1-12) & tahun
+                        pastMonthRequests.push(
+                            fetch(`${GOOGLE_SCRIPT_URL}?action=getMonthly&nik=${currentUser.nik}&bulan=${mOneIndex}&tahun=${y}`)
+                                .then(r => r.ok ? r.json() : []).then(parseRecordsResponse).catch(() => [])
+                        );
+                        // Format 4: periode / date (YYYY-MM dan "Bulan Tahun")
+                        pastMonthRequests.push(
+                            fetch(`${GOOGLE_SCRIPT_URL}?action=getMonthly&nik=${currentUser.nik}&periode=${key}&date=${encodeURIComponent(mName + ' ' + y)}`)
+                                .then(r => r.ok ? r.json() : []).then(parseRecordsResponse).catch(() => [])
+                        );
+                    }
+                }
+
+                // Juga coba action alternatif seperti getAllHistory / getHistory jika tersedia di Apps Script
+                pastMonthRequests.push(
+                    fetch(`${GOOGLE_SCRIPT_URL}?action=getAll&nik=${currentUser.nik}`)
+                        .then(r => r.ok ? r.json() : []).then(parseRecordsResponse).catch(() => []),
+                    fetch(`${GOOGLE_SCRIPT_URL}?action=getHistory&nik=${currentUser.nik}`)
+                        .then(r => r.ok ? r.json() : []).then(parseRecordsResponse).catch(() => [])
+                );
+
+                const extraResults = await Promise.all(pastMonthRequests);
+                extraResults.forEach(records => {
+                    combinedRecords = combinedRecords.concat(records);
+                });
+            }
+
+            // Hilangkan duplikat dengan menormalisasi tanggal (YYYY-MM-DD) + jamMasuk + jamKeluar
+            // agar format tanggal berbeda dari CSV ("28 November 2026") dan Apps Script ("28-11-2026") tidak terhitung ganda
+            const normalizeDateKey = (tglStr) => {
+                const parsed = extractMonthYear(tglStr);
+                if (!parsed) return String(tglStr).trim().toLowerCase();
+                const dayMatch = String(tglStr).trim().match(/^(\d{1,2})\b/) || String(tglStr).trim().match(/[-/.](\d{1,2})$/);
+                const day = dayMatch ? dayMatch[1].padStart(2, '0') : '00';
+                return `${parsed.key}-${day}`;
+            };
+
+            const uniqueRecordsMap = new Map();
+            combinedRecords.forEach(rec => {
+                if (rec && rec.tanggal) {
+                    const normDate = normalizeDateKey(rec.tanggal);
+                    const uniqueKey = `${normDate}|${formatDisplayTime(rec.jamMasuk)}|${formatDisplayTime(rec.jamKeluar)}`;
+                    if (!uniqueRecordsMap.has(uniqueKey)) {
+                        uniqueRecordsMap.set(uniqueKey, rec);
+                    }
+                }
+            });
+
+            allMonthlyRecords = Array.from(uniqueRecordsMap.values());
+
+            populateMonthDropdown(allMonthlyRecords);
+            renderFilteredMonthlyHistory();
         } catch(error) {
             console.error('Error fetching monthly history:', error);
-            monthlyHistoryTableBody.innerHTML = '<tr><td colspan="4" class="text-center py-10 text-xs text-red-500">Gagal memuat riwayat. Periksa koneksi Anda.</td></tr>';
+            allMonthlyRecords = [];
+            filteredMonthlyRecords = [];
+            monthlyHistoryTableBody.innerHTML = '<tr><td colspan="5" class="text-center py-10 text-xs text-red-500">Gagal memuat riwayat. Periksa koneksi Anda.</td></tr>';
         } finally {
             loadingMonthlyHistory.classList.add('hidden');
             monthlyHistoryContainer.classList.remove('hidden');
         }
+    }
+
+    /**
+     * Menyiapkan tampilan lembar cetak PDF sesuai bulan yang dipilih dan memicu dialog cetak/save PDF
+     */
+    function handlePrintMonthlyPdf() {
+        if (!currentUser) return;
+
+        const selectedOption = monthFilterSelect.options[monthFilterSelect.selectedIndex];
+        const selectedMonthLabel = selectedOption ? selectedOption.text : '';
+
+        document.getElementById('printNama').textContent = currentUser.name || '-';
+        document.getElementById('printBulan').textContent = selectedMonthLabel || '-';
+
+        const printTableBody = document.getElementById('printTableBody');
+
+        if (filteredMonthlyRecords.length > 0) {
+            printTableBody.innerHTML = filteredMonthlyRecords.map(rec => {
+                const statusMasuk = evaluateMasukStatus(rec.jamMasuk);
+                const statusPulang = evaluatePulangStatus(rec.jamKeluar, rec.hari);
+                const batasMasukStr = formatDisplayTime(scheduleLimits.jamMasuk);
+                const batasPulangStr = formatDisplayTime(getJamPulangLimit(rec.hari));
+
+                let ketList = [];
+                if (statusMasuk.text) {
+                    ketList.push(`<div>Masuk: ${statusMasuk.text}</div>`);
+                }
+                if (statusPulang.text) {
+                    ketList.push(`<div>Pulang: ${statusPulang.text}</div>`);
+                }
+                const keteranganHtml = ketList.length > 0 ? ketList.join('') : '-';
+
+                return `
+                    <tr>
+                        <td style="text-align: center;">${rec.hari || '-'}</td>
+                        <td style="text-align: center;">${formatShortMonthDate(rec.tanggal)}</td>
+                        <td style="text-align: center;">${batasMasukStr}</td>
+                        <td style="text-align: center;">${formatDisplayTime(rec.jamMasuk)}</td>
+                        <td style="text-align: center;">${batasPulangStr}</td>
+                        <td style="text-align: center;">${formatDisplayTime(rec.jamKeluar)}</td>
+                        <td style="text-align: left; font-size: 10px;">${keteranganHtml}</td>
+                    </tr>
+                `;
+            }).join('');
+        } else {
+            printTableBody.innerHTML = `
+                <tr>
+                    <td colspan="7" style="text-align: center; padding: 14px;">Tidak ada data riwayat absensi pada bulan ${selectedMonthLabel}.</td>
+                </tr>
+            `;
+        }
+
+        // Ubah judul dokumen sementara agar nama file PDF yang tersimpan otomatis rapi
+        const originalTitle = document.title;
+        const safeName = (currentUser.name || 'Guru').replace(/[^a-zA-Z0-9\s]/g, '').trim();
+        const safeMonth = selectedMonthLabel.replace(/\s+/g, '_');
+        document.title = `Rekap_Absensi_${safeName}_${safeMonth}`;
+
+        window.print();
+
+        // Kembalikan judul halaman semula setelah dialog cetak selesai
+        setTimeout(() => {
+            document.title = originalTitle;
+        }, 500);
     }
 
     async function submitAttendance(action) {
@@ -551,6 +1368,10 @@
         const originalText = button.innerHTML;
         button.disabled = true;
         button.innerHTML = `<div class="loader !w-5 !h-5 !border-l-white"></div><span class="ml-2">Memproses...</span>`;
+
+        // Catat waktu saat tombol ditekan untuk kalkulasi notifikasi
+        const now = new Date();
+        const currentTimeStr = `${String(now.getHours()).padStart(2, '0')}.${String(now.getMinutes()).padStart(2, '0')}`;
 
         try {
             await fetch(GOOGLE_SCRIPT_URL, {
@@ -568,8 +1389,21 @@
             fetchTodayHistory();
             fetchMonthlyHistory();
 
-            const successMessage = action === 'masuk' ? 'Absen masuk berhasil!!!' : 'Absen pulang berhasil!!!';
-            showNotification(successMessage, 'success');
+            if (action === 'masuk') {
+                const status = evaluateMasukStatus(currentTimeStr);
+                if (status.isLate) {
+                    showNotification(`Absen masuk berhasil! (${status.text})`, 'warning');
+                } else {
+                    showNotification(`Absen masuk berhasil! (${status.text})`, 'success');
+                }
+            } else {
+                const status = evaluatePulangStatus(currentTimeStr, now);
+                if (status.isEarly) {
+                    showNotification(`Absen pulang berhasil! (${status.text})`, 'warning');
+                } else {
+                    showNotification(`Absen pulang berhasil! (${status.text})`, 'success');
+                }
+            }
 
         } catch (error) {
             console.error('Error submitting attendance:', error);
@@ -595,13 +1429,16 @@
 
     clockInButton.addEventListener('click', () => submitAttendance('masuk'));
     clockOutButton.addEventListener('click', () => submitAttendance('keluar'));
+    monthFilterSelect.addEventListener('change', renderFilteredMonthlyHistory);
+    printPdfButton.addEventListener('click', handlePrintMonthlyPdf);
 
     // Inisialisasi Aplikasi
     document.addEventListener('DOMContentLoaded', async () => {
         const currentYear = new Date().getFullYear();
         document.querySelectorAll('.year').forEach(el => el.textContent = currentYear);
 
-        await loadTeachersData();
+        // Muat data guru dan jadwal dari satu sheet yang sama
+        await loadSheetData();
 
         const savedUser = sessionStorage.getItem('currentUser');
         if (savedUser) {
@@ -617,8 +1454,5 @@
         }
     });
 </script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/v4bc70e2c01a94c73b74392e4234840661791215815920" integrity="sha512-L0ha0OXavK/8okipN9F8BtP84dg9DUhPERbBXzwI6dgTA55d2+yweo3pn5CSFYs45/r8md2+xvUPtTdvTNRfjA==" data-cf-beacon='{"version":"2024.11.0","token":"70760a7e421d4e849fa6754c30393f2e","r":1,"spa":2}' crossorigin="anonymous"></script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/v4bc70e2c01a94c73b74392e4234840661791215815920" integrity="sha512-L0ha0OXavK/8okipN9F8BtP84dg9DUhPERbBXzwI6dgTA55d2+yweo3pn5CSFYs45/r8md2+xvUPtTdvTNRfjA==" data-cf-beacon='{"version":"2024.11.0","token":"70760a7e421d4e849fa6754c30393f2e","r":1,"spa":2}' crossorigin="anonymous"></script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"70760a7e421d4e849fa6754c30393f2e","r":1,"spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
