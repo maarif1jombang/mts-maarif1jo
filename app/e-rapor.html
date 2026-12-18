@@ -313,7 +313,7 @@
                                 <tr>
                                     <th class="p-1 sm:p-2 w-7 sm:w-12" rowspan="2">No</th>
                                     <th class="p-1 sm:p-2" rowspan="2">Mata Pelajaran</th>
-                                    <th class="p-1 sm:p-2 w-9 sm:w-16" rowspan="2">KKTP</th>
+                                    <th class="p-1 sm:p-2 w-9 sm:w-16" rowspan="2">Rata2 Kelas</th>
                                     <th class="p-1 sm:p-2" colspan="2">Nilai Akhir</th>
                                 </tr>
                                 <tr>
@@ -382,7 +382,7 @@
                                 <tr>
                                     <th class="p-1 sm:p-2 w-7 sm:w-12" rowspan="2">No</th>
                                     <th class="p-1 sm:p-2" rowspan="2">Mata Pelajaran</th>
-                                    <th class="p-1 sm:p-2 w-9 sm:w-16" rowspan="2">KKTP</th>
+                                    <th class="p-1 sm:p-2 w-9 sm:w-16" rowspan="2">Rata2 Kelas</th>
                                     <th class="p-1 sm:p-2" colspan="2">Nilai Akhir</th>
                                 </tr>
                                 <tr>
@@ -451,7 +451,7 @@
                                 <tr>
                                     <th class="p-1 sm:p-2 w-7 sm:w-12" rowspan="2">No</th>
                                     <th class="p-1 sm:p-2" rowspan="2">Mata Pelajaran</th>
-                                    <th class="p-1 sm:p-2 w-9 sm:w-16" rowspan="2">KKTP</th>
+                                    <th class="p-1 sm:p-2 w-9 sm:w-16" rowspan="2">Rata2 Kelas</th>
                                     <th class="p-1 sm:p-2" colspan="2">Nilai Akhir</th>
                                 </tr>
                                 <tr>
@@ -520,7 +520,7 @@
                                 <tr>
                                     <th class="p-1 sm:p-2 w-7 sm:w-12" rowspan="2">No</th>
                                     <th class="p-1 sm:p-2" rowspan="2">Mata Pelajaran</th>
-                                    <th class="p-1 sm:p-2 w-9 sm:w-16" rowspan="2">KKTP</th>
+                                    <th class="p-1 sm:p-2 w-9 sm:w-16" rowspan="2">Rata2 Kelas</th>
                                     <th class="p-1 sm:p-2" colspan="2">Nilai Akhir</th>
                                 </tr>
                                 <tr>
@@ -607,6 +607,43 @@
     let currentActiveExamTab = 'sts';
     let isNavigatedFromList = false;
 
+    // Fungsi bantu untuk mendeteksi baris "Rata2 Kelas"
+    function isClassAverageRow(row) {
+        if (!row || !row.nama) return false;
+        const namaLower = row.nama.toString().trim().toLowerCase();
+        return namaLower === 'rata2 kelas' || namaLower.includes('rata2 kelas') || namaLower.includes('rata-rata kelas');
+    }
+
+    // Fungsi untuk mengambil baris "Rata2 Kelas" berdasarkan kelas dan tapel pada dataset tertentu
+    function getClassAverageRow(dataset, kelas, tapel) {
+        if (!dataset) return null;
+        const targetKelas = (kelas || '').toString().trim().toLowerCase();
+        const targetTapel = (tapel || '').toString().trim().toLowerCase();
+        return dataset.find(row =>
+            isClassAverageRow(row) &&
+            (row.kelas || '').toString().trim().toLowerCase() === targetKelas &&
+            (row.tapel || '').toString().trim().toLowerCase() === targetTapel
+        ) || null;
+    }
+
+    // Fungsi untuk mengecek apakah data ujian sudah memiliki nilai
+    function hasGrades(student) {
+        if (!student) return false;
+        const subjectKeys = [
+            'qh', 'aa', 'fq', 'ski', 'bar', 'pkn', 'bind', 'mtk',
+            'ipa', 'ips', 'bing', 'pjok', 'tik', 'sbp', 'aswj', 'bd',
+            'nhw', 'talim', 'jml', 'rata2'
+        ];
+        return subjectKeys.some(key => {
+            const val = student[key] !== undefined && student[key] !== null
+                ? student[key].toString().trim()
+                : '';
+            if (val === '' || val === '-') return false;
+            const num = parseFloat(val.replace(',', '.'));
+            return !isNaN(num) && num > 0;
+        });
+    }
+
     // Real-Time Clock & Date Function
     function updateRealTimeClock() {
         const now = new Date();
@@ -647,7 +684,7 @@
         const processDataset = (dataset, type) => {
             if (!dataset) return;
             dataset.forEach(item => {
-                if (item && item.nisn && item.nisn.toString().trim() === nisn.toString().trim()) {
+                if (item && !isClassAverageRow(item) && item.nisn && item.nisn.toString().trim() === nisn.toString().trim()) {
                     const key = item.tapel ? `${item.kelas || ''}_${item.tapel}` : (item.kelas || 'default');
                     if (!classMap.has(key)) {
                         classMap.set(key, {
@@ -695,7 +732,7 @@
         datasets.forEach(ds => {
             if (!ds) return;
             ds.forEach(s => {
-                if (s && s.nisn) uniqueNisns.add(s.nisn.toString().trim());
+                if (s && !isClassAverageRow(s) && s.nisn) uniqueNisns.add(s.nisn.toString().trim());
             });
         });
 
@@ -723,7 +760,7 @@
         datasets.forEach(dataset => {
             if (!dataset) return;
             dataset.forEach(s => {
-                if (s && s.nisn) {
+                if (s && !isClassAverageRow(s) && s.nisn) {
                     const tapel = s.tapel || '';
                     const key = `${s.nisn}_${tapel}`; 
                     
@@ -934,25 +971,29 @@
         document.getElementById('info-tapel-sat').textContent = studentSAT?.tapel || currentRec.tapel || '-';
 
         if (studentSTS) {
-            renderRaporTable(studentSTS, 'rapor-sts-tbody');
+            const avgSTS = getClassAverageRow(studentDataSTS, studentSTS.kelas, studentSTS.tapel);
+            renderRaporTable(studentSTS, 'rapor-sts-tbody', avgSTS);
         } else {
             document.getElementById('rapor-sts-tbody').innerHTML = '<tr><td colspan="5" class="p-4 text-center">Data STS Ganjil belum tersedia untuk siswa ini.</td></tr>';
         }
 
         if (studentSAS) {
-            renderRaporTable(studentSAS, 'rapor-sas-tbody');
+            const avgSAS = getClassAverageRow(studentDataSAS, studentSAS.kelas, studentSAS.tapel);
+            renderRaporTable(studentSAS, 'rapor-sas-tbody', avgSAS);
         } else {
             document.getElementById('rapor-sas-tbody').innerHTML = '<tr><td colspan="5" class="p-4 text-center">Data SAS belum tersedia untuk siswa ini.</td></tr>';
         }
 
         if (studentSTSGenap) {
-            renderRaporTable(studentSTSGenap, 'rapor-sts-genap-tbody');
+            const avgSTSGenap = getClassAverageRow(studentDataSTSGenap, studentSTSGenap.kelas, studentSTSGenap.tapel);
+            renderRaporTable(studentSTSGenap, 'rapor-sts-genap-tbody', avgSTSGenap);
         } else {
             document.getElementById('rapor-sts-genap-tbody').innerHTML = '<tr><td colspan="5" class="p-4 text-center">Data STS Genap belum tersedia untuk siswa ini.</td></tr>';
         }
 
         if (studentSAT) {
-            renderRaporTable(studentSAT, 'rapor-sat-tbody');
+            const avgSAT = getClassAverageRow(studentDataSAT, studentSAT.kelas, studentSAT.tapel);
+            renderRaporTable(studentSAT, 'rapor-sat-tbody', avgSAT);
         } else {
             document.getElementById('rapor-sat-tbody').innerHTML = '<tr><td colspan="5" class="p-4 text-center">Data SAT belum tersedia untuk siswa ini.</td></tr>';
         }
@@ -965,7 +1006,7 @@
         studentInitials.textContent = getInitials(primaryStudent.nama || currentRec.nama);
         studentPhoto.classList.add('hidden');
         studentInitials.classList.remove('hidden');
-        photoContainer.classList.add('bg-teal-600'); 
+        photoContainer.classList.add('bg-teal-600');
 
         if (studentNisn) {
             studentPhoto.src = `${photoBaseUrl}/${studentNisn}.jpg`;
@@ -981,7 +1022,47 @@
             };
         }
 
-        switchTab(currentActiveExamTab || 'sts', document.getElementById(`tab-btn-${currentActiveExamTab || 'sts'}`));
+        // Cek ketersediaan nilai untuk masing-masing tab
+        const hasSTS = hasGrades(studentSTS);
+        const hasSAS = hasGrades(studentSAS);
+        const hasSTSGenap = hasGrades(studentSTSGenap);
+        const hasSAT = hasGrades(studentSAT);
+
+        const tabVisibilityMap = [
+            { id: 'sts', hasValue: hasSTS },
+            { id: 'sas', hasValue: hasSAS },
+            { id: 'sts-genap', hasValue: hasSTSGenap },
+            { id: 'sat', hasValue: hasSAT }
+        ];
+
+        const anyHasGrades = tabVisibilityMap.some(t => t.hasValue);
+
+        // Tampilkan tab yang memiliki nilai, sembunyikan yang belum ada nilainya
+        // (Jika semua belum ada nilai, tampilkan semua sebagai fallback)
+        tabVisibilityMap.forEach(t => {
+            const btn = document.getElementById(`tab-btn-${t.id}`);
+            if (btn) {
+                if (anyHasGrades && !t.hasValue) {
+                    btn.classList.add('hidden');
+                } else {
+                    btn.classList.remove('hidden');
+                }
+            }
+        });
+
+        // Menentukan tab default yang sudah ada nilainya (prioritas: SAT -> STS Genap -> SAS -> STS Ganjil)
+        let defaultTab = 'sts';
+        if (hasSAT) {
+            defaultTab = 'sat';
+        } else if (hasSTSGenap) {
+            defaultTab = 'sts-genap';
+        } else if (hasSAS) {
+            defaultTab = 'sas';
+        } else if (hasSTS) {
+            defaultTab = 'sts';
+        }
+
+        switchTab(defaultTab, document.getElementById(`tab-btn-${defaultTab}`));
     }
 
     function showStudentDetailsForRecords(records, initialIndex = 0) {
@@ -1117,7 +1198,7 @@
         return true;
     }
 
-    function renderRaporTable(student, tbodyId) {
+    function renderRaporTable(student, tbodyId, classAvgRow = null) {
         const tbody = document.getElementById(tbodyId);
         if (!tbody) return;
         const kktp = 75;
@@ -1127,7 +1208,7 @@
             { type: 'subject', no: '', title: "a. Al Qur'an Hadits", key: 'qh' },
             { type: 'subject', no: '', title: 'b. Aqidah Akhlaq', key: 'aa' },
             { type: 'subject', no: '', title: 'c. Fiqih', key: 'fq' },
-            { type: 'subject', no: '', title: 'd. Sejarah Kebudayaan Islam', key: 'ski' },
+            { type: 'subject', no: '', title: 'd. Sejarah Keb. Islam', key: 'ski' },
             { type: 'subject', no: '2', title: 'Bahasa Arab', key: 'bar' },
             { type: 'subject', no: '3', title: 'Pendidikan Pancasila', key: 'pkn' },
             { type: 'subject', no: '4', title: 'Bahasa Indonesia', key: 'bind' },
@@ -1162,6 +1243,7 @@
                 totalKktp += kktp;
                 let nilaiStr = student[sub.key] ? student[sub.key].trim() : '';
                 let nilai = parseInt(nilaiStr);
+                let rataKelasStr = classAvgRow && classAvgRow[sub.key] ? classAvgRow[sub.key].trim() : '-';
                 let capaian = '';
                 let textClass = 'text-gray-900';
                 
@@ -1180,7 +1262,7 @@
                     <tr>
                         <td class="p-1 sm:p-2 text-center align-top">${sub.no}</td>
                         <td class="p-1 sm:p-2 pl-1 sm:pl-2">${sub.title}</td>
-                        <td class="p-1 sm:p-2 text-center">${kktp}</td>
+                        <td class="p-1 sm:p-2 text-center">${rataKelasStr}</td>
                         <td class="p-1 sm:p-2 text-center ${textClass}">${nilaiStr}</td>
                         <td style="white-space: nowrap;" class="p-1 sm:p-2 text-center ${textClass}">${capaian}</td>
                     </tr>`;
@@ -1214,13 +1296,13 @@
         html += `
             <tr class="font-bold bg-gray-50">
                 <td class="p-1 sm:p-2 text-center" colspan="2">Jumlah</td>
-                <td class="p-1 sm:p-2 text-center">${totalKktp}</td>
+                <td class="p-1 sm:p-2 text-center"></td>
                 <td class="p-1 sm:p-2 text-center ${jmlTextClass}">${student.jml || ''}</td>
                 <td style="white-space: nowrap;" class="p-1 sm:p-2 text-center ${jmlTextClass}">${jmlCapaian}</td>
             </tr>
             <tr class="font-bold bg-gray-50">
                 <td class="p-1 sm:p-2 text-center" colspan="2">Rata-rata</td>
-                <td class="p-1 sm:p-2 text-center">${kktp}</td>
+                <td class="p-1 sm:p-2 text-center"></td>
                 <td class="p-1 sm:p-2 text-center ${rataTextClass}">${student.rata2 || ''}</td>
                 <td style="white-space: nowrap;" class="p-1 sm:p-2 text-center ${rataTextClass}">${rataCapaian}</td>
             </tr>`;
@@ -1357,9 +1439,5 @@
 
     document.getElementById('year').textContent = new Date().getFullYear();
 </script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/v4bc70e2c01a94c73b74392e4234840661791215815920" integrity="sha512-L0ha0OXavK/8okipN9F8BtP84dg9DUhPERbBXzwI6dgTA55d2+yweo3pn5CSFYs45/r8md2+xvUPtTdvTNRfjA==" data-cf-beacon='{"version":"2024.11.0","token":"70760a7e421d4e849fa6754c30393f2e","r":1,"spa":2}' crossorigin="anonymous"></script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/v4bc70e2c01a94c73b74392e4234840661791215815920" integrity="sha512-L0ha0OXavK/8okipN9F8BtP84dg9DUhPERbBXzwI6dgTA55d2+yweo3pn5CSFYs45/r8md2+xvUPtTdvTNRfjA==" data-cf-beacon='{"version":"2024.11.0","token":"70760a7e421d4e849fa6754c30393f2e","r":1,"spa":2}' crossorigin="anonymous"></script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/v4bc70e2c01a94c73b74392e4234840661791215815920" integrity="sha512-L0ha0OXavK/8okipN9F8BtP84dg9DUhPERbBXzwI6dgTA55d2+yweo3pn5CSFYs45/r8md2+xvUPtTdvTNRfjA==" data-cf-beacon='{"version":"2024.11.0","token":"70760a7e421d4e849fa6754c30393f2e","r":1,"spa":2}' crossorigin="anonymous"></script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"70760a7e421d4e849fa6754c30393f2e","r":1,"spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
