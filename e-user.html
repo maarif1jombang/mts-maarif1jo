@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=0.9">
+    <title>e-User</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .card {
+            background-color: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.07), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+            transition: all 0.3s ease-in-out;
+        }
+        .card:hover {
+            box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+        }
+        .loader {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top: 4px solid #ffffff;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        #photo-container {
+            transition: all 0.3s ease;
+        }
+        /* Hide scrollbar for tabs */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="flex items-center justify-center min-h-screen p-4">
+		
+		<!-- 1. Kontainer Login -->
+        <div id="login-container" class="border-y-4 border-teal-600 w-full max-w-sm p-8 space-y-3 card hidden">
+            <div class="text-center pb-8">
+                <div class="flex justify-center mx-auto text-teal-600 mb-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-16 h-16">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" />
+                    </svg>
+                </div>
+                <div class="flex flex-row justify-center mb-4">
+                    <p class="font-bold text-red-600">e-</p>
+                    <p class="font-bold text-teal-600">User</p>
+                </div>
+                <h1 class="text-2xl font-bold text-gray-800">Portal User Akun Guru</h1>
+                <p class="text-gray-500">MTs Ma'arif 1 Jombang</p>
+            </div>
+            
+            <div class="relative">
+                <input type="text" id="searchInput" name="searchInput" placeholder=" " class="peer w-full pl-12 pr-4 py-2 border rounded-md text-gray-900 bg-transparent focus:outline-none focus:ring-1 focus:ring-teal-600 focus:border-teal-600" />
+
+                <span class="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none text-gray-400 peer-focus:text-teal-600">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                    </svg>
+                </span>
+
+                <label for="searchInput" class="absolute left-11 top-1/2 -translate-y-1/2 origin-[0] scale-100 text-gray-400 duration-150 transform bg-white px-1 pointer-events-none peer-focus:top-0 peer-focus:scale-85 peer-focus:text-teal-600 peer-[:not(:placeholder-shown)]:top-0 peer-[:not(:placeholder-shown)]:scale-85">Masukkan 16 digit NIK</label>
+            </div>
+            
+            <div>
+                <button id="login-button" class="w-full flex items-center justify-center gap-2 px-4 py-2 font-semibold text-white bg-teal-600 rounded-md hover:bg-teal-700 focus:outline-none focus:ring-1 focus:ring-offset-2 focus:ring-teal-600 transition duration-300">
+                    <span id="login-button-text">Lihat User Akun</span>
+                    <div id="loader" class="loader hidden"></div>
+                </button>
+                <div class="flex text-[13px] items-center pt-2 w-full">
+                    <p id="error-message" class="text-red-500 text-left hidden"></p>
+                    <a href="https://api.whatsapp.com/send?phone=6285748408728&text=Assalamu%27alaikum.%0APak+saya+lupa+nomor+NIK+saya,+mohon+bantuannya+ya+pak%21" target="_blank" class="font-semibold text-teal-600 ml-auto hover:underline cursor-pointer">Lupa No. NIK ?</a>
+                </div>
+            </div>
+            
+            <div class="bg-teal-50 border-l-4 border-teal-600 rounded-md flex p-2 space-x-2" style="padding-left: 10px; padding-right: 15px;">
+                <p class="text-xs text-teal-700 text-justify">
+                    Hadir memberikan kemudahan untuk melihat User & Password Akun Guru dengan Cepat.
+                </p>
+            </div>
+			
+			<fieldset class="border border-gray-300 rounded-lg px-3 pb-3 pt-1.5">
+                <legend class="ml-0.5 px-2 text-xs text-teal-600 font-semibold whitespace-nowrap">
+                    more app
+                </legend>
+                <div class="flex gap-2 w-full">
+                    <a href="e-absensi.html" class="flex-1 flex items-center justify-center px-1 py-1 text-white bg-teal-600 rounded-full hover:bg-teal-700 focus:outline-none focus:ring-1 focus:ring-offset-2 focus:ring-teal-600 transition duration-300 shadow-md text-[12px]">
+                        e-Absensi
+                    </a>
+                    <a href="e-user.html" class="flex-1 flex items-center justify-center px-1 py-1 text-white bg-red-600 rounded-full hover:bg-red-700 focus:outline-none focus:ring-1 focus:ring-offset-2 focus:ring-teal-600 transition duration-300 shadow-md text-[12px]">
+                        e-User
+                    </a>
+					<a href="e-bku.html" class="flex-1 flex items-center justify-center px-1 py-1 text-white bg-teal-600 rounded-full hover:bg-teal-700 focus:outline-none focus:ring-1 focus:ring-offset-2 focus:ring-teal-600 transition duration-300 shadow-md text-[12px]">
+                        e-BKU
+                    </a>
+                </div>
+            </fieldset>
+            
+            <p class="text-xs text-gray-500 text-center">&copy; <span id="year"></span> MTs Ma'arif 1 Jombang</p>
+        </div>
+
+        <!-- 2. Kontainer Detail -->
+        <div id="detail-container" class="hidden w-full max-w-4xl p-6 sm:p-8 card">
+
+			<div class="card bg-gradient-to-tr from-teal-800 to-teal-500 overflow-hidden relative"> 
+				<div class="w-full bg-transparent" style="height: 65px;"></div> 
+				<div class="flex flex-col sm:flex-row items-center sm:items-start px-0 sm:px-4 pb-4 gap-0 sm:gap-4 relative"> 
+					<!-- FOTO PROFIL --> 
+					<div class="avatar avatar-placeholder" style="margin-top: -50px; flex-shrink: 0; z-index: 10;"> 
+						<div id="photo-container" class="bg-white rounded-full border-[3px] border-white shadow overflow-hidden relative flex items-center justify-center" style="width: 100px; height: 100px;"> 
+							<span id="teacher-initials" class="text-teal-600 font-bold uppercase select-none text-center" style="font-size: 28px; line-height: 1;"></span> 
+							<img id="teacher-photo" class="absolute inset-0 w-full h-full object-cover object-top" alt="Foto Guru"> 
+						</div> 
+					</div> 
+					<div class="hidden sm:block absolute left-[132px] right-4 top-[0px] border-b border-white/30 z-10"></div>
+					<!-- NAMA GURU --> 
+					<div class="text-center sm:text-left flex-1 sm:absolute sm:top-[-40px] sm:left-[132px] z-20" style="margin-top: 14px;"> 
+						<h1 id="teacher-name" class="text-white font-bold uppercase tracking-wide" style="font-size: 18px; line-height: 1.2;"></h1> 
+					</div> 
+					<!-- NISN GURU --> 
+					<div class="text-center sm:text-left sm:absolute sm:top-[4px] sm:left-[132px] z-10"> 
+						<div class="flex flex-row gap-1 items-center justify-center sm:justify-start"> 
+							<p class="text-white font-medium" style="font-size: 14px;">NIK</p> 
+							<p class="w-1 h-1 rounded-full bg-white"></p> 
+							<p id="teacher-nik" class="text-white font-medium" style="font-size: 14px;"></p> 
+						</div> 
+					</div> 
+					<!-- STATUS BADGE & TOMBOL --> 
+					<div class="w-full flex flex-row flex-wrap sm:flex-col items-center justify-center sm:justify-start gap-2 mt-[14px] sm:mt-0 sm:absolute sm:inset-x-0 sm:top-0 sm:px-4"> 
+						<!-- GRUP BADGE --> 
+						<div class="flex flex-wrap gap-2 items-center justify-center sm:justify-end sm:absolute sm:top-[-32px] sm:right-4 z-20"> 
+							<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-[#E8F8F2] text-[#009675] border border-[#D1F2E6]"> 
+								<div class="flex flex-row"> 
+									<p class="text-red-600">e-</p> 
+									<p class="text-teal-600">User</p> 
+								</div> 
+							</span> 
+							<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-[#E8F8F2] text-[#009675] border border-[#D1F2E6]">MTs Ma'arif 1 Jombang</span> 
+						</div> 
+						<!-- TOMBOL KEMBALI --> 
+						<div class="flex items-center justify-center sm:justify-end sm:absolute sm:top-[5px] sm:right-4 z-10"> 
+							<button id="logout-button" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium border border-red-200 text-red-700 bg-red-100 hover:bg-red-200 transition-colors"> 
+								<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://w3.org"> 
+									<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5.636 5.636a9 9 0 1012.728 0M12 3v9"></path> 
+								</svg> 
+								<span class="ml-1 hidden sm:inline">Keluar</span> 
+							</button> 
+						</div> 
+					</div> 
+				</div> 
+			</div>
+			
+			<!-- Informasi Waktu Real-Time Hari Ini -->
+            <div class="card bg-gradient-to-tr from-teal-800 to-teal-500 rounded-xl p-4 text-white mt-4 flex items-center justify-between relative overflow-hidden shadow-md">
+                <div class="flex flex-col">
+                    <p class="text-xs sm:text-sm text-white/90">Hari ini,</p>
+                    <p id="liveDayDate" class="text-sm sm:text-base font-bold tracking-wide mt-0.5">Memuat...</p>
+                </div>
+                <div>
+                    <p id="liveClock" class="text-3xl sm:text-4xl font-extrabold tracking-wider">00.00</p>
+                </div>
+            </div>
+			
+            <div class="mt-6 flex overflow-x-auto gap-2 py-2 border-b border-gray-200 no-scrollbar items-center">
+                <!-- Tab "Semua" diubah jadi default pertama dan sticky agar tetap terlihat saat di-scroll serta diberi pembatas garis vertikal -->
+                <div class="sticky left-0 z-20 bg-white pr-2 border-r flex-shrink-0">
+                    <button onclick="switchTab('semua', this)" id="tab-btn-semua" class="tab-btn px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-teal-600 text-white whitespace-nowrap shadow-sm transition-all flex items-center gap-1.5">
+                        <span>Semua</span>
+                    </button>
+                </div>
+                <button onclick="switchTab('gtk', this)" id="tab-btn-gtk" class="tab-btn px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 whitespace-nowrap shadow-sm transition-all flex items-center gap-1.5">
+                    <span>Emis GTK</span>
+                </button>
+				<button onclick="switchTab('emis4', this)" class="tab-btn px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 whitespace-nowrap shadow-sm transition-all flex items-center gap-1.5">
+                    <span>Emis 4.0</span>
+                </button>
+                <button onclick="switchTab('simpatika', this)" class="tab-btn px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 whitespace-nowrap shadow-sm transition-all flex items-center gap-1.5">
+                    <span>Simpatika</span>
+                </button>
+				<button onclick="switchTab('akgtk', this)" class="tab-btn px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 whitespace-nowrap shadow-sm transition-all flex items-center gap-1.5">
+                    <span>AKGTK</span>
+                </button>
+				<button onclick="switchTab('gws', this)" class="tab-btn px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 whitespace-nowrap shadow-sm transition-all flex items-center gap-1.5">
+                    <span>Akun GWS</span>
+                </button>
+                <button onclick="switchTab('pintar', this)" class="tab-btn px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 whitespace-nowrap shadow-sm transition-all flex items-center gap-1.5">
+                    <span>Pintar</span>
+                </button>
+                <button onclick="switchTab('pajak', this)" class="tab-btn px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 whitespace-nowrap shadow-sm transition-all flex items-center gap-1.5">
+                    <span>Pajak</span>
+                </button>
+            </div>
+            
+            <div class="mt-8 space-y-8">
+                
+                <!-- 1. Emis GTK -->
+                <div id="pane-gtk" class="tab-pane">
+                    <div class="border-b flex flex-row items-center justify-between mb-1 pb-1">
+                        <h3 class="font-semibold text-sm sm:text-base text-teal-700">Akun Emis GTK</h3>
+                        <a href="https://emisgtk.kemenag.go.id/login" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-teal-700 bg-teal-50 border border-teal-200 rounded-md hover:bg-teal-100 transition-colors">
+                            <span>Buka Web</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-3.5 h-3.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+                            </svg>
+                        </a>
+                    </div>
+                    <p class="text-xs md:text-sm text-gray-500 text-justify mb-4">https://emisgtk.kemenag.go.id/login</p>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-4">
+                        <div class="flex items-center gap-4">
+                            <div class="flex-shrink-0 w-9 h-9 sm:w-10 sm:h-10 bg-teal-50 border border-teal-600 rounded-lg flex items-center justify-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-teal-600">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="text-xs sm:text-sm text-gray-500">Username</p>
+                                <p id="teacher-gtk-user" class="font-semibold text-sm sm:text-base break-all"></p>
+                            </div>
+                        </div>               
+                        <div class="flex items-center gap-4">
+                            <div class="flex-shrink-0 w-9 h-9 sm:w-10 sm:h-10 bg-teal-50 border border-teal-600 rounded-lg flex items-center justify-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-teal-600">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" />
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="text-xs sm:text-sm text-gray-500">Password</p>
+                                <p id="teacher-gtk-pass" class="font-semibold text-sm sm:text-base break-all"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+				
+				<!-- 2. Emis 4.0 -->
+                <div id="pane-emis4" class="tab-pane">
+                    <div class="border-b flex flex-row items-center justify-between mb-1 pb-1">
+                        <h3 class="font-semibold text-sm sm:text-base text-teal-700">Akun Emis 4.0</h3>
+                        <a href="https://emis.kemenag.go.id/login" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-teal-700 bg-teal-50 border border-teal-200 rounded-md hover:bg-teal-100 transition-colors">
+                            <span>Buka Web</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-3.5 h-3.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+                            </svg>
+                        </a>
+                    </div>
+                    <p class="text-xs md:text-sm text-gray-500 text-justify mb-4">https://emis.kemenag.go.id/login</p>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-4">
+                        <div class="flex items-center gap-4">
+                            <div class="flex-shrink-0 w-9 h-9 sm:w-10 sm:h-10 bg-teal-50 border border-teal-600 rounded-lg flex items-center justify-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-teal-600">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="text-xs sm:text-sm text-gray-500">Username</p>
+                                <p id="teacher-emis4-user" class="font-semibold text-sm sm:text-base break-all"></p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-4">
+                            <div class="flex-shrink-0 w-9 h-9 sm:w-10 sm:h-10 bg-teal-50 border border-teal-600 rounded-lg flex items-center justify-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-teal-600">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" />
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="text-xs sm:text-sm text-gray-500">Password</p>
+                                <p id="teacher-emis4-pass" class="font-semibold text-sm sm:text-base break-all"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Simpatika -->
+                <div id="pane-simpatika" class="tab-pane">
+                    <div class="border-b flex flex-row items-center justify-between mb-1 pb-1">
+                        <h3 class="font-semibold text-sm sm:text-base text-teal-700">Akun Simpatika</h3>
+                        <a href="https://old-emisgtk.kemenag.go.id/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-teal-700 bg-teal-50 border border-teal-200 rounded-md hover:bg-teal-100 transition-colors">
+                            <span>Buka Web</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-3.5 h-3.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+                            </svg>
+                        </a>
+                    </div>
+                    <p class="text-xs md:text-sm text-gray-500 text-justify mb-4">https://old-emisgtk.kemenag.go.id/</p>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-4">
+                        <div class="flex items-center gap-4">
+                            <div class="flex-shrink-0 w-9 h-9 sm:w-10 sm:h-10 bg-teal-50 border border-teal-600 rounded-lg flex items-center justify-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-teal-600">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="text-xs sm:text-sm text-gray-500">Username</p>
+                                <p id="user-simpatika" class="font-semibold text-sm sm:text-base break-all"></p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-4">
+                            <div class="flex-shrink-0 w-9 h-9 sm:w-10 sm:h-10 bg-teal-50 border border-teal-600 rounded-lg flex items-center justify-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-teal-600">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" />
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="text-xs sm:text-sm text-gray-500">Password</p>
+                                <p id="pass-simpatika" class="font-semibold text-sm sm:text-base break-all"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. AKGTK -->
+                <div id="pane-akgtk" class="tab-pane">
+                    <div class="border-b flex flex-row items-center justify-between mb-1 pb-1">
+                        <h3 class="font-semibold text-sm sm:text-base text-teal-700">Akun AKGTK</h3>
+                        <a href="https://akgtk.kemenag.go.id" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-teal-700 bg-teal-50 border border-teal-200 rounded-md hover:bg-teal-100 transition-colors">
+                            <span>Buka Web</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-3.5 h-3.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+                            </svg>
+                        </a>
+                    </div>
+                    <p class="text-xs md:text-sm text-gray-500 text-justify mb-4">https://akgtk.kemenag.go.id</p>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-4">
+                        <div class="flex items-center gap-4">
+                            <div class="flex-shrink-0 w-9 h-9 sm:w-10 sm:h-10 bg-teal-50 border border-teal-600 rounded-lg flex items-center justify-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-teal-600">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="text-xs sm:text-sm text-gray-500">Username</p>
+                                <p id="user-akgtk" class="font-semibold text-sm sm:text-base break-all"></p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-4">
+                            <div class="flex-shrink-0 w-9 h-9 sm:w-10 sm:h-10 bg-teal-50 border border-teal-600 rounded-lg flex items-center justify-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-teal-600">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" />
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="text-xs sm:text-sm text-gray-500">Password</p>
+                                <p id="pass-akgtk" class="font-semibold text-sm sm:text-base break-all"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+				
+				<!-- 5. Akun GWS -->
+                <div id="pane-gws" class="tab-pane">
+                    <div class="border-b flex flex-row items-center justify-between mb-1 pb-1">
+                        <h3 class="font-semibold text-sm sm:text-base text-teal-700">Akun GWS</h3>
+                        <a href="https://workspace.google.com" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-teal-700 bg-teal-50 border border-teal-200 rounded-md hover:bg-teal-100 transition-colors">
+                            <span>Buka Web</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-3.5 h-3.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+                            </svg>
+                        </a>
+                    </div>
+                    <p class="text-xs md:text-sm text-gray-500 text-justify mb-4">https://workspace.google.com</p>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-4">
+                        <div class="flex items-center gap-4">
+                            <div class="flex-shrink-0 w-9 h-9 sm:w-10 sm:h-10 bg-teal-50 border border-teal-600 rounded-lg flex items-center justify-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-teal-600">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="text-xs sm:text-sm text-gray-500">Username</p>
+                                <p id="teacher-gws-user" class="font-semibold text-sm sm:text-base break-all"></p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-4">
+                            <div class="flex-shrink-0 w-9 h-9 sm:w-10 sm:h-10 bg-teal-50 border border-teal-600 rounded-lg flex items-center justify-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-teal-600">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" />
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="text-xs sm:text-sm text-gray-500">Password</p>
+                                <p id="pass-gws" class="font-semibold text-sm sm:text-base break-all"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+				
+				
+
+                <!-- 6. Pintar -->
+                <div id="pane-pintar" class="tab-pane">
+                    <div class="border-b flex flex-row items-center justify-between mb-1 pb-1">
+                        <h3 class="font-semibold text-sm sm:text-base text-teal-700">Akun Pelatihan Pintar</h3>
+                        <a href="https://pintar.kemenag.go.id" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-teal-700 bg-teal-50 border border-teal-200 rounded-md hover:bg-teal-100 transition-colors">
+                            <span>Buka Web</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-3.5 h-3.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+                            </svg>
+                        </a>
+                    </div>
+                    <p class="text-xs md:text-sm text-gray-500 text-justify mb-4">https://pintar.kemenag.go.id</p>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-4">
+                        <div class="flex items-center gap-4">
+                            <div class="flex-shrink-0 w-9 h-9 sm:w-10 sm:h-10 bg-teal-50 border border-teal-600 rounded-lg flex items-center justify-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-teal-600">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="text-xs sm:text-sm text-gray-500">Username</p>
+                                <p id="user-pintar" class="font-semibold text-sm sm:text-base break-all"></p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-4">
+                            <div class="flex-shrink-0 w-9 h-9 sm:w-10 sm:h-10 bg-teal-50 border border-teal-600 rounded-lg flex items-center justify-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-teal-600">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" />
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="text-xs sm:text-sm text-gray-500">Password</p>
+                                <p id="pass-pintar" class="font-semibold text-sm sm:text-base break-all"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 7. Pajak -->
+                <div id="pane-pajak" class="tab-pane">
+                    <div class="border-b flex flex-row items-center justify-between mb-1 pb-1">
+                        <h3 class="font-semibold text-sm sm:text-base text-teal-700">Akun Pajak (Coretax)</h3>
+                        <a href="https://coretaxdjp.pajak.go.id/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-teal-700 bg-teal-50 border border-teal-200 rounded-md hover:bg-teal-100 transition-colors">
+                            <span>Buka Web</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-3.5 h-3.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+                            </svg>
+                        </a>
+                    </div>
+                    <p class="text-xs md:text-sm text-gray-500 text-justify mb-4">https://coretaxdjp.pajak.go.id/</p>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-4">
+                        <div class="flex items-center gap-4">
+                            <div class="flex-shrink-0 w-9 h-9 sm:w-10 sm:h-10 bg-teal-50 border border-teal-600 rounded-lg flex items-center justify-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-teal-600">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="text-xs sm:text-sm text-gray-500">Username</p>
+                                <p id="user-pajak" class="font-semibold text-sm sm:text-base break-all"></p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-4">
+                            <div class="flex-shrink-0 w-9 h-9 sm:w-10 sm:h-10 bg-teal-50 border border-teal-600 rounded-lg flex items-center justify-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-teal-600">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" />
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="text-xs sm:text-sm text-gray-500">Password</p>
+                                <p id="pass-pajak" class="font-semibold text-sm sm:text-base break-all"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+            
+        </div>
+    </div>
+
+<script>
+    const dataSheetUrl = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTqIP2LAiNip-tF7YPt6MQYe0E2ZzdTdUbObJa-ybfQ9cEOINq02WGCzhoQVImqSvgbvBe3jouFP32z/pub?gid=0&single=true&output=csv';
+    const photoBaseUrl = 'https://maarif1jombang.github.io/file/foto_guru'; 
+  
+    const columns = {
+        nama: 'NAMA GURU',
+        nik: 'NIK',
+        userEmisGtk: 'USER EMIS GTK',
+        passEmisGtk: 'PASS EMIS GTK',
+        userEmis4: 'USER EMIS 4.0',
+        passEmis4: 'PASS EMIS 4.0',
+        userGws: 'USER AKUN GWS',
+        passGws: 'PASS AKUN GWS',
+        userAkGtk: 'USER AKGTK',
+        passAkGtk: 'PASS AKGTK',
+        userSimpatika: 'USER SIMPATIKA',
+        passSimpatika: 'PASS SIMPATIKA',
+        userPintar: 'USER PINTAR',
+        passPintar: 'PASS PINTAR',
+        userPajak: 'USER PAJAK',
+        passPajak: 'PASS PAJAK'
+    };
+
+    const loginContainer = document.getElementById('login-container');
+    const detailContainer = document.getElementById('detail-container');
+    const loginButton = document.getElementById('login-button');
+    const logoutButton = document.getElementById('logout-button'); 
+    const searchInputElem = document.getElementById('searchInput');
+    const errorMessage = document.getElementById('error-message');
+
+    let announcementDataCache = null;
+
+    function updateRealTimeClock() {
+        const now = new Date();
+        
+        // Format tanggal Indonesia (contoh: Kamis, 15 Oktober 2026)
+        const options = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
+        const dateString = now.toLocaleDateString('id-ID', options);
+        
+        const dayDateElem = document.getElementById('liveDayDate');
+        if (dayDateElem) {
+            dayDateElem.textContent = dateString;
+        }
+
+        // Format waktu dengan pemisah titik (sesuai format 00.00)
+        const hours = String(now.getHours()).padStart(2, '0');
+        const minutes = String(now.getMinutes()).padStart(2, '0');
+        const timeString = `${hours}.${minutes}`;
+
+        const clockElem = document.getElementById('liveClock');
+        if (clockElem) {
+            clockElem.textContent = timeString;
+        }
+    }
+
+    // Function to handle switching tabs
+    function switchTab(tabId, btnElement) {
+        const panes = ['gtk', 'emis4', 'gws', 'akgtk', 'simpatika', 'pintar', 'pajak'];
+        
+        // Show all if 'semua' is selected, else show only specific tab
+        if (tabId === 'semua') {
+            panes.forEach(p => {
+                const paneElem = document.getElementById(`pane-${p}`);
+                if (paneElem) paneElem.classList.remove('hidden');
+            });
+        } else {
+            panes.forEach(p => {
+                const paneElem = document.getElementById(`pane-${p}`);
+                if (paneElem) paneElem.classList.add('hidden');
+            });
+            const targetPane = document.getElementById(`pane-${tabId}`);
+            if (targetPane) targetPane.classList.remove('hidden');
+        }
+
+        // Reset all tab buttons style
+        const buttons = document.querySelectorAll('.tab-btn');
+        buttons.forEach(b => {
+            b.classList.remove('bg-teal-600', 'text-white');
+            b.classList.add('bg-gray-100', 'text-gray-700', 'hover:bg-gray-200');
+        });
+
+        // Set active style on clicked button if passed
+        if (btnElement) {
+            btnElement.classList.remove('bg-gray-100', 'text-gray-700', 'hover:bg-gray-200');
+            btnElement.classList.add('bg-teal-600', 'text-white');
+        }
+    }
+
+    function parseCSV(str) {
+        const arr = [];
+        let quote = false;  
+        let row = 0, col = 0;
+
+        for (let c = 0; c < str.length; c++) {
+            let cc = str[c], nc = str[c+1];
+            arr[row] = arr[row] || [];
+            arr[row][col] = arr[row][col] || '';
+
+            if (cc === '"' && quote && nc === '"') { arr[row][col] += cc; ++c; continue; }
+            if (cc === '"') { quote = !quote; continue; }
+            if (cc === ',' && !quote) { ++col; continue; }
+            if (cc === '\r' && nc === '\n' && !quote) { ++row; col = 0; ++c; continue; }
+            if (cc === '\n' && !quote) { ++row; col = 0; continue; }
+            if (cc === '\r' && !quote) { ++row; col = 0; continue; }
+
+            arr[row][col] += cc;
+        }
+        
+        if (arr.length < 2) return [];
+        const headers = arr[0].map(h => h.trim());
+        const data = [];
+        
+        for (let i = 1; i < arr.length; i++) {
+            const values = arr[i];
+            if (values.length === 1 && values[0].trim() === '') continue;
+            
+            const obj = {};
+            headers.forEach((header, index) => {
+                obj[header] = values[index] ? values[index].trim() : '';
+            });
+            data.push(obj);
+        }
+        return data;
+    }
+
+    async function fetchAndProcessData() {
+        if (announcementDataCache) return announcementDataCache;
+        try {
+            const cacheBuster = `&_=${new Date().getTime()}`;
+            const response = await fetch(dataSheetUrl + cacheBuster);
+            if (!response.ok) throw new Error(`Gagal menghubungi server. Status: ${response.status}`);
+            const csvText = await response.text();
+            if (csvText.trim().toLowerCase().startsWith('<!doctype html')) {
+                errorMessage.textContent = 'Format data salah. Pastikan URL berasal dari "Publikasikan ke web" (sebagai .csv).';
+                errorMessage.classList.remove('hidden');
+                return null;
+            }
+            const rawData = parseCSV(csvText);
+            announcementDataCache = rawData.map(row => ({
+                nama: row[columns.nama] || '-',
+                nik: row[columns.nik] || '-',
+                userEmisGtk: row[columns.userEmisGtk] || '-',
+                passEmisGtk: row[columns.passEmisGtk] || '-',
+                userEmis4: row[columns.userEmis4] || '-',
+                passEmis4: row[columns.passEmis4] || '-',
+                userGws: row[columns.userGws] || '-',
+                passGws: row[columns.passGws] || '-',
+                userAkGtk: row[columns.userAkGtk] || '-',
+                passAkGtk: row[columns.passAkGtk] || '-',
+                userSimpatika: row[columns.userSimpatika] || '-',
+                passSimpatika: row[columns.passSimpatika] || '-',
+                userPintar: row[columns.userPintar] || '-',
+                passPintar: row[columns.passPintar] || '-',
+                userPajak: row[columns.userPajak] || '-',
+                passPajak: row[columns.passPajak] || '-'
+            }));
+            return announcementDataCache;
+        } catch (error) {
+            console.error("Gagal mengambil data:", error);
+            errorMessage.textContent = 'Gagal mengambil data server.';
+            errorMessage.classList.remove('hidden');
+            return null;
+        }
+    }
+
+    function getInitials(name) {
+        if (!name) return '??';
+        const parts = name.trim().split(/\s+/);
+        if (parts.length === 0) return '??';
+        if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
+        return (parts[0][0] + parts[1][0]).toUpperCase();
+    }
+
+    function showAnnouncementDetails(teacher) {
+        if (!teacher) return;
+
+        document.getElementById('teacher-name').textContent = teacher.nama;
+        document.getElementById('teacher-nik').textContent = teacher.nik;
+        
+        document.getElementById('teacher-gtk-user').textContent = teacher.userEmisGtk;
+        document.getElementById('teacher-gtk-pass').textContent = teacher.passEmisGtk;
+        
+        document.getElementById('teacher-emis4-user').textContent = teacher.userEmis4;
+        document.getElementById('teacher-emis4-pass').textContent = teacher.passEmis4;
+
+        document.getElementById('teacher-gws-user').textContent = teacher.userGws;
+        document.getElementById('pass-gws').textContent = teacher.passGws;
+
+        document.getElementById('user-akgtk').textContent = teacher.userAkGtk;
+        document.getElementById('pass-akgtk').textContent = teacher.passAkGtk;
+
+        document.getElementById('user-simpatika').textContent = teacher.userSimpatika;
+        document.getElementById('pass-simpatika').textContent = teacher.passSimpatika;
+
+        document.getElementById('user-pintar').textContent = teacher.userPintar;
+        document.getElementById('pass-pintar').textContent = teacher.passPintar;
+
+        document.getElementById('user-pajak').textContent = teacher.userPajak;
+        document.getElementById('pass-pajak').textContent = teacher.passPajak;
+        
+        const photoContainer = document.getElementById('photo-container');
+        const teacherInitials = document.getElementById('teacher-initials');
+        const teacherPhoto = document.getElementById('teacher-photo');
+
+        teacherInitials.textContent = getInitials(teacher.nama);
+        teacherPhoto.classList.add('hidden');
+        teacherInitials.classList.remove('hidden');
+        photoContainer.classList.add('bg-teal-600'); 
+
+        if (teacher.nik) {
+            teacherPhoto.src = `${photoBaseUrl}/${teacher.nik}.jpg`;
+            teacherPhoto.onload = function() {
+                teacherPhoto.classList.remove('hidden'); 
+                teacherInitials.classList.add('hidden'); 
+                photoContainer.classList.remove('bg-teal-600'); 
+            };
+            teacherPhoto.onerror = function() {
+                teacherPhoto.classList.add('hidden');
+                teacherInitials.classList.remove('hidden');
+                photoContainer.classList.add('bg-teal-600');
+            };
+        }
+
+        // Mengatur tab 'Semua' sebagai tab aktif secara default ketika detail muncul
+        const defaultTabBtn = document.getElementById('tab-btn-semua'); 
+        switchTab('semua', defaultTabBtn);
+
+        loginContainer.classList.add('hidden');
+        detailContainer.classList.remove('hidden');
+    }
+    
+    function setLoading(isLoading) {
+        if (isLoading) {
+            loginButton.disabled = true;
+            document.getElementById('login-button-text').textContent = 'Mencari...';
+            document.getElementById('loader').classList.remove('hidden');
+            errorMessage.classList.add('hidden');
+        } else {
+            loginButton.disabled = false;
+            document.getElementById('login-button-text').textContent = 'Lihat User Akun';
+            document.getElementById('loader').classList.add('hidden');
+        }
+    }
+
+    async function handleLogin() {
+        const searchInput = searchInputElem.value.trim();
+        if (!searchInput) {
+            errorMessage.textContent = 'Input tidak boleh kosong.';
+            errorMessage.classList.remove('hidden');
+            return;
+        }
+        setLoading(true);
+        const allTeachers = await fetchAndProcessData();
+        setLoading(false);
+        if (!allTeachers) return;
+        
+        const searchInputLower = searchInput.toLowerCase();
+        const teacherByNik = allTeachers.find(s => s.nik === searchInput);
+        
+        if (teacherByNik) {
+            showAnnouncementDetails(teacherByNik);
+            errorMessage.classList.add('hidden');
+        } else {
+            const nameMatches = allTeachers.filter(teacher => teacher.nama && teacher.nama.toLowerCase().includes(searchInputLower));
+            
+            if (nameMatches.length === 1) {
+                showAnnouncementDetails(nameMatches[0]);
+                errorMessage.classList.add('hidden');
+            } else if (nameMatches.length > 1) {
+                errorMessage.textContent = 'Ditemukan beberapa data. Silakan masukkan 16 digit NIK lengkap.';
+                errorMessage.classList.remove('hidden');
+            } else {
+                errorMessage.textContent = 'Data tidak ditemukan. Coba lagi.';
+                errorMessage.classList.add('hidden');
+            }
+        }
+    }
+
+    function handleLogout() {
+        detailContainer.classList.add('hidden');
+        loginContainer.classList.remove('hidden');
+        searchInputElem.value = '';
+        errorMessage.classList.add('hidden');
+    }
+
+    loginButton.addEventListener('click', handleLogin);
+    logoutButton.addEventListener('click', handleLogout);
+    searchInputElem.addEventListener('keyup', (event) => { if (event.key === 'Enter') handleLogin(); });
+
+    document.addEventListener('DOMContentLoaded', () => {
+        loginContainer.classList.remove('hidden');
+        fetchAndProcessData();
+        document.getElementById('year').textContent = new Date().getFullYear();
+
+        // Inisialisasi dan jalankan interval waktu real-time
+        updateRealTimeClock();
+        setInterval(updateRealTimeClock, 1000);
+    });
+</script>
+</body>
+</html>
